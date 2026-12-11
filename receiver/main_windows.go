@@ -7,10 +7,12 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"math"
 	"net"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unsafe"
@@ -20,6 +22,14 @@ const (
 	tcpAddr = ":5000"
 	udpAddr = ":5001"
 	discover = "MOUSEBRIDGE_DISCOVER"
+
+	packetMove   = 1
+	packetButtons = 2
+	packetWheel  = 3
+
+	buttonLeft   = 1 << 0
+	buttonRight  = 1 << 1
+	buttonMiddle = 1 << 2
 )
 
 var (
@@ -27,6 +37,9 @@ var (
 	procGetCursorPos = user32.NewProc("GetCursorPos")
 	procSetCursorPos = user32.NewProc("SetCursorPos")
 	procMouseEvent = user32.NewProc("mouse_event")
+	procGetSystemMetrics = user32.NewProc("GetSystemMetrics")
+	buttonMu sync.Mutex
+	previousButtons byte
 )
 
 type point struct { X, Y int32 }
@@ -49,33 +62,56 @@ func cursor() (point, bool) {
 	return p, r != 0
 }
 
+func moveCursor(dx, dy int32) {
+	p, ok := cursor()
+	if !ok { return }
+	width, _, _ := procGetSystemMetrics.Call(0)  // SM_CXSCREEN
+	height, _, _ := procGetSystemMetrics.Call(1) // SM_CYSCREEN
+	if width == 0 || height == 0 { return }
+	x := int64(p.X) + int64(dx)
+	y := int64(p.Y) + int64(dy)
+	x = int64(math.Max(0, math.Min(float64(width-1), float64(x))))
+	y = int64(math.Max(0, math.Min(float64(height-1), float64(y))))
+	procSetCursorPos.Call(uintptr(x), uintptr(y))
+}
+
+// applyButtons treats byte 1 as the complete current button state, not as a
+// click command. Only state transitions emit Windows down/up events.
+func applyButtons(next byte) {
+	next &= buttonLeft | buttonRight | buttonMiddle
+	buttonMu.Lock()
+	defer buttonMu.Unlock()
+	changed := previousButtons ^ next
+	var down, up uintptr
+	if changed&buttonLeft != 0 {
+		if next&buttonLeft != 0 { down |= 0x0002 } else { up |= 0x0004 }
+	}
+	if changed&buttonRight != 0 {
+		if next&buttonRight != 0 { down |= 0x0008 } else { up |= 0x0010 }
+	}
+	if changed&buttonMiddle != 0 {
+		if next&buttonMiddle != 0 { down |= 0x0020 } else { up |= 0x0040 }
+	}
+	if down != 0 { procMouseEvent.Call(down, 0, 0, 0, 0) }
+	if up != 0 { procMouseEvent.Call(up, 0, 0, 0, 0) }
+	previousButtons = next
+}
+
 func dispatch(packet []byte) {
 	if len(packet) != 7 { return }
-	kind, buttons := packet[0], packet[1]
+	kind := packet[0]
 	dx := int32(int16(binary.LittleEndian.Uint16(packet[2:4])))
 	dy := int32(int16(binary.LittleEndian.Uint16(packet[4:6])))
 	wheel := int8(packet[6])
 	switch kind {
-	case 1:
-		if p, ok := cursor(); ok {
-			procSetCursorPos.Call(uintptr(p.X+dx), uintptr(p.Y+dy))
+	case packetMove:
+		moveCursor(dx, dy)
+	case packetButtons:
+		applyButtons(packet[1])
+	case packetWheel:
+		if wheel != 0 {
+			procMouseEvent.Call(0x0800, 0, 0, uintptr(int32(wheel)*120), 0)
 		}
-	case 2:
-		var flags uintptr
-		if buttons&1 != 0 { flags |= 0x0002 }
-		if buttons&2 != 0 { flags |= 0x0008 }
-		if buttons&4 != 0 { flags |= 0x0020 }
-		if flags != 0 { procMouseEvent.Call(flags, 0, 0, 0, 0) }
-		// Button packets use a transition mask: bit 7 means release.
-		if buttons&0x80 != 0 {
-			release := uintptr(0)
-			if buttons&1 != 0 { release |= 0x0004 }
-			if buttons&2 != 0 { release |= 0x0010 }
-			if buttons&4 != 0 { release |= 0x0040 }
-			if release != 0 { procMouseEvent.Call(release, 0, 0, 0, 0) }
-		}
-	case 3:
-		procMouseEvent.Call(0x0800, 0, 0, uintptr(int32(wheel)*120), 0)
 	}
 }
 
@@ -84,7 +120,10 @@ func serveClient(c net.Conn) {
 	if tc, ok := c.(*net.TCPConn); ok { _ = tc.SetNoDelay(true) }
 	var packet [7]byte
 	for {
-		if _, err := io.ReadFull(c, packet[:]); err != nil { if err != io.EOF { logError(err) }; return }
+		if _, err := io.ReadFull(c, packet[:]); err != nil {
+			if err != io.EOF && err != io.ErrUnexpectedEOF { logError(err) }
+			return
+		}
 		dispatch(packet[:])
 	}
 }
