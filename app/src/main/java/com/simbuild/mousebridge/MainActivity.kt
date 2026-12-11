@@ -6,6 +6,7 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -73,6 +74,24 @@ class MainActivity : ComponentActivity() {
                                     onTap = { bridge.click(BUTTON_LEFT) },
                                     onLongPress = { bridge.click(BUTTON_RIGHT) }
                                 )
+                            }
+                            .pointerInput(Unit) {
+                                awaitEachGesture {
+                                    var previousY: Float? = null
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val pressed = event.changes.filter { it.pressed }
+                                        if (pressed.size < 2) break
+                                        val averageY = pressed.map { it.position.y }.average().toFloat()
+                                        val previous = previousY
+                                        if (previous != null) {
+                                            val steps = ((previous - averageY) / 36f).toInt()
+                                            if (steps != 0) bridge.wheel(steps.coerceIn(-8, 8))
+                                        }
+                                        previousY = averageY
+                                        event.changes.forEach { it.consume() }
+                                    }
+                                }
                             },
                         contentAlignment = Alignment.Center
                     ) {
@@ -90,9 +109,9 @@ class MainActivity : ComponentActivity() {
                             Text("●", color = accent, fontSize = 13.sp)
                         }
                         Text(
-                            text = if (connected) " " else " ",
-                            color = accent,
-                            fontSize = 12.sp
+                            text = "●",
+                            color = if (connected) accent else accent.copy(alpha = 0.35f),
+                            fontSize = 10.sp
                         )
                     }
                 }
@@ -190,6 +209,10 @@ private class MouseBridgeConnection : Closeable {
         val safeX = dx.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
         val safeY = dy.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
         send(1, 0, safeX, safeY, 0)
+    }
+
+    @Synchronized fun wheel(steps: Int) {
+        send(3, 0, 0, 0, steps.coerceIn(-127, 127))
     }
 
     @Synchronized fun click(button: Int) {
