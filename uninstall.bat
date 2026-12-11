@@ -1,6 +1,6 @@
 @echo off
 setlocal
-taskkill /f /im receiver.exe >nul 2>&1
+taskkill /f /im MouseBridge-Receiver.exe >nul 2>&1
 reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v MouseBridge /f >nul 2>&1
 netsh advfirewall firewall delete rule name="MouseBridge-TCP" >nul 2>&1
 netsh advfirewall firewall delete rule name="MouseBridge-UDP" >nul 2>&1
