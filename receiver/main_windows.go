@@ -117,6 +117,8 @@ func dispatch(packet []byte) {
 
 func serveClient(c net.Conn) {
 	defer c.Close()
+	// A dropped phone connection must never leave a mouse button held down.
+	defer applyButtons(0)
 	if tc, ok := c.(*net.TCPConn); ok { _ = tc.SetNoDelay(true) }
 	var packet [7]byte
 	for {
