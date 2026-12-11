@@ -31,7 +31,6 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
 import java.net.Socket
-import java.net.SocketException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
@@ -129,20 +128,27 @@ private class MouseBridgeConnection : Closeable {
             while (running.get()) {
                 try {
                     onState(false)
-                    val host = discoverHost() ?: run {
+                    val host = discoverHost()
+                    if (host == null) {
                         Thread.sleep(1200)
                         continue
                     }
                     val client = Socket()
                     client.tcpNoDelay = true
+                    client.soTimeout = 1500
                     client.connect(java.net.InetSocketAddress(host, 5000), 1800)
                     socket = client
                     output = BufferedOutputStream(client.getOutputStream())
                     currentButtons = 0
                     onState(true)
-                    // Keep the TCP connection alive; the receiver closes it on disconnect.
-                    while (running.get() && client.isConnected && !client.isClosed) {
-                        Thread.sleep(400)
+                    // Read until the receiver closes the connection; timeout lets us
+                    // periodically notice app shutdown without blocking forever.
+                    while (running.get() && !client.isClosed) {
+                        try {
+                            if (client.getInputStream().read() == -1) break
+                        } catch (_: java.net.SocketTimeoutException) {
+                            // Normal: the receiver does not send data back.
+                        }
                     }
                 } catch (_: Exception) {
                     // A disconnect is expected during roaming or PC sleep.
