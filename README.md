@@ -1,53 +1,48 @@
-# MouseBridge
+# Mouse
 
-Turn an Android phone into a wireless touchpad for a Windows PC. The app is designed around a clean touch surface, a tiny theme-cycle dot, and automatic local-network discovery.
+A lightweight Android touchpad for controlling a Windows PC over a trusted local Wi-Fi network.
 
-## Project status
+## Size targets
 
-**Early implementation — not a complete or device-tested release.**
+- Windows receiver: **under 5 MB**.
+- Android APK: **under 3 MB**.
 
-Added on the `phase1/implementation` branch:
-- Android Compose touch surface with pointer movement, tap-to-left-click, long-press-to-right-click, two-finger scroll, and a small theme-cycle/connection dot.
-- Android sender that discovers a Windows receiver over UDP and streams the shared 7-byte protocol over TCP, with retry after connection loss.
-- Windows Go receiver for relative cursor movement, button-state transitions, wheel input, and UDP discovery.
-- Windows install/uninstall batch scripts.
-- GitHub Actions workflows intended to build the Windows receiver and Android debug APK.
-- Protocol documentation.
+GitHub Actions enforces these limits and fails the build if either artifact reaches its limit. Actual sizes must be checked in the workflow results; they are not claimed until CI passes.
 
-Still outstanding:
-- USB OTG mouse-HID mode.
-- Real Android/Windows end-to-end testing and gesture tuning.
-- Verified successful CI artifacts, signed APK, and a versioned release.
-- Authentication/encryption for network traffic.
+## Touch controls
+
+- Move one finger to move the pointer.
+- Tap to left-click.
+- Long-press to right-click.
+- Use two fingers to scroll.
+- Tap the tiny circle in the corner to cycle themes.
+
+The touch surface contains no labels, menus, or extra button names. The launcher app name is **Mouse**.
 
 ## Build
 
-Android debug APK (requires JDK 17 and Gradle 8.9):
+Android release APK (JDK 17 and Gradle 8.9):
 
 ```sh
-gradle --no-daemon assembleDebug
+gradle --no-daemon assembleRelease
 ```
 
-Windows receiver (requires Go 1.22+ on Windows):
+Windows receiver (Go 1.22+ on Windows):
 
 ```powershell
 cd receiver
-go build -trimpath -o ../MouseBridge-Receiver.exe .
+go build -trimpath -ldflags="-s -w" -o ../MouseBridge-Receiver.exe .
 ```
 
-GitHub Actions workflows are configured to upload temporary build artifacts. Those artifacts are not published releases, and build success must be confirmed in the Actions run.
+Build workflows upload temporary artifacts. These are not signed or published releases.
 
-## Network ports
+## Connection
 
-- TCP 5000: fixed-size 7-byte input packets.
-- UDP 5001: local-network discovery.
+- UDP 5001: local discovery.
+- TCP 5000: 7-byte mouse packets.
 
-See [PROTOCOL.md](PROTOCOL.md) for the packet layout. Allow these ports only on trusted private networks. The prototype currently has no authentication or encryption; do not expose it to public networks.
+See [PROTOCOL.md](PROTOCOL.md). The prototype has no authentication or encryption. Use it only on a trusted private network; do not expose these ports to the internet.
 
-## Install scripts
+## Status
 
-Place `MouseBridge-Receiver.exe` beside `install.bat` and run the installer on Windows. It configures startup and private-network firewall rules; administrator approval may be required. Run `uninstall.bat` to remove those entries.
-
-## License
-
-License not yet specified.
+Early implementation. USB OTG mouse-HID mode and real-device end-to-end testing are not complete. Do not treat the project as release-ready until both workflows pass and the app is tested on a real Android phone and Windows PC.
