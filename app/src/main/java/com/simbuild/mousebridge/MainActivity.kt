@@ -20,7 +20,6 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
-import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.roundToInt
 
@@ -44,7 +43,7 @@ class MainActivity : Activity() {
         window.navigationBarColor = palettes[0][0]
         bridge = MouseBridgeConnection()
         bridge.start()
-        setContentView(TouchSurface(bridge) { color ->
+        setContentView(TouchSurface(this, bridge) { color ->
             window.statusBarColor = color
             window.navigationBarColor = color
         })
@@ -57,9 +56,10 @@ class MainActivity : Activity() {
 }
 
 private class TouchSurface(
+    context: android.content.Context,
     private val bridge: MouseBridgeConnection,
     private val onThemeChanged: (Int) -> Unit
-) : View(null) {
+) : View(context) {
     private val density = resources.displayMetrics.density
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private val handler = Handler(Looper.getMainLooper())
