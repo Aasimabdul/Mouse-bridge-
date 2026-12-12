@@ -121,7 +121,7 @@ private class TouchSurface(
                 return true
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
-                cancelLongPress()
+                cancelLongPressTask()
                 multiTouch = true
                 moved = true
                 previousCentroidY = centroidY(event)
@@ -129,7 +129,7 @@ private class TouchSurface(
             }
             MotionEvent.ACTION_MOVE -> {
                 if (event.pointerCount >= 2 || multiTouch) {
-                    cancelLongPress()
+                    cancelLongPressTask()
                     multiTouch = true
                     val current = centroidY(event)
                     val previous = previousCentroidY
@@ -148,7 +148,7 @@ private class TouchSurface(
                 val dy = event.y - lastY
                 if (hypot((event.x - downX).toDouble(), (event.y - downY).toDouble()) > touchSlop) {
                     moved = true
-                    cancelLongPress()
+                    cancelLongPressTask()
                     if (!themeDotTouched) bridge.move(dx.roundToInt(), dy.roundToInt())
                 }
                 lastX = event.x
@@ -160,7 +160,7 @@ private class TouchSurface(
                 return true
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                cancelLongPress()
+                cancelLongPressTask()
                 if (event.actionMasked == MotionEvent.ACTION_UP) {
                     if (themeDotTouched && !moved) {
                         theme = (theme + 1) % palettes.size
@@ -192,7 +192,7 @@ private class TouchSurface(
         return total / event.pointerCount
     }
 
-    private fun cancelLongPress() {
+    private fun cancelLongPressTask() {
         longPressTask?.let(handler::removeCallbacks)
         longPressTask = null
     }
