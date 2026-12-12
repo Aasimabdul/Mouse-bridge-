@@ -6,7 +6,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="MouseBridge"
+        android:label="Mouse"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="true">
         <activity
