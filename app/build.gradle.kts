@@ -16,10 +16,6 @@ android {
     }
 
     buildTypes {
-        debug {
-            isMinifyEnabled = true
-            isShrinkResources = true
-        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
