@@ -29,6 +29,12 @@ jobs:
       - name: Compile Windows receiver
         working-directory: receiver
         run: go build -trimpath -ldflags="-s -w" -o ../MouseBridge-Receiver.exe .
+      - name: Enforce 5 MB size limit
+        shell: pwsh
+        run: |
+          $size = (Get-Item MouseBridge-Receiver.exe).Length
+          Write-Host "Windows receiver size: $size bytes"
+          if ($size -ge 5MB) { throw "Receiver must be smaller than 5 MB." }
       - name: Upload receiver executable
         uses: actions/upload-artifact@v4
         with:
