@@ -65,6 +65,8 @@ class MainActivity : Activity() {
     private lateinit var bridge: UsbMouseBridge
     private lateinit var surface: TouchSurface
 
+    private var receiverRegistered = false
+
     private val usbReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == ACTION_USB_STATE && ::bridge.isInitialized) {
@@ -76,22 +78,39 @@ class MainActivity : Activity() {
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        applySystemBarColor(palettes[0][0])
+        try {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        bridge = UsbMouseBridge(onConnectionChanged = { connected ->
-            runOnUiThread { surface.setConnected(connected) }
-        })
-        surface = TouchSurface(this, bridge) { color -> applySystemBarColor(color) }
-        setContentView(surface)
+            bridge = UsbMouseBridge(onConnectionChanged = { connected ->
+                runOnUiThread {
+                    if (::surface.isInitialized) surface.setConnected(connected)
+                }
+            })
+            surface = TouchSurface(this, bridge) { color -> applySystemBarColor(color) }
+            setContentView(surface)
+            surface.post { applySystemBarColor(palettes[0][0]) }
 
-        val filter = IntentFilter(ACTION_USB_STATE)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(usbReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            registerReceiver(usbReceiver, filter)
+            try {
+                val filter = IntentFilter(ACTION_USB_STATE)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    registerReceiver(usbReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+                } else {
+                    registerReceiver(usbReceiver, filter)
+                }
+                receiverRegistered = true
+            } catch (_: Throwable) {
+                // Reconnect loop continues polling even if the ROM blocks dynamic USB_STATE registration.
+            }
+            bridge.start()
+        } catch (t: Throwable) {
+            val tv = android.widget.TextView(this).apply {
+                text = "Startup error:\n${t.javaClass.simpleName}: ${t.message}"
+                setTextColor(0xFFFFFFFF.toInt())
+                setBackgroundColor(0xFF111111.toInt())
+                setPadding(48, 96, 48, 48)
+            }
+            setContentView(tv)
         }
-        bridge.start()
     }
 
     override fun onResume() {
@@ -100,9 +119,12 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        try {
-            unregisterReceiver(usbReceiver)
-        } catch (_: Exception) {
+        if (receiverRegistered) {
+            try {
+                unregisterReceiver(usbReceiver)
+            } catch (_: Throwable) {
+            }
+            receiverRegistered = false
         }
         if (::bridge.isInitialized) bridge.close()
         super.onDestroy()
@@ -110,14 +132,17 @@ class MainActivity : Activity() {
 
     @Suppress("DEPRECATION")
     private fun applySystemBarColor(color: Int) {
-        window.statusBarColor = color
-        window.navigationBarColor = color
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            window.insetsController?.setSystemBarsAppearance(
-                0,
-                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                    WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            )
+        try {
+            window.statusBarColor = color
+            window.navigationBarColor = color
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && window.peekDecorView() != null) {
+                window.insetsController?.setSystemBarsAppearance(
+                    0,
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                        WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                )
+            }
+        } catch (_: Throwable) {
         }
     }
 }
