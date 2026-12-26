@@ -39,13 +39,15 @@ jobs:
       - name: Enforce 3 MB APK size limit
         shell: bash
         run: |
-          size=$(stat -c%s app/build/outputs/apk/release/app-release-unsigned.apk)
-          echo "Unsigned release APK size: ${size} bytes"
+          apk=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          test -n "$apk" || { echo "No release APK found."; exit 1; }
+          size=$(stat -c%s "$apk")
+          echo "Release APK: ${apk} (${size} bytes)"
           test "$size" -lt 3145728 || { echo "APK must be smaller than 3 MB."; exit 1; }
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Mouse-Android-release-unsigned
-          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          name: Mouse-Android-release
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
           retention-days: 14
