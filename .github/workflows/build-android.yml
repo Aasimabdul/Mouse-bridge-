@@ -1,0 +1,53 @@
+name: Build Android APK under 3 MB
+
+on:
+  push:
+    branches: [main, "phase1/**"]
+    paths:
+      - "app/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/build-android.yml"
+  pull_request:
+    paths:
+      - "app/**"
+      - "*.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/build-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Assemble optimized release APK
+        run: gradle --no-daemon assembleRelease
+      - name: Enforce 3 MB APK size limit
+        shell: bash
+        run: |
+          apk=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          test -n "$apk" || { echo "No release APK found."; exit 1; }
+          size=$(stat -c%s "$apk")
+          echo "Release APK: ${apk} (${size} bytes)"
+          test "$size" -lt 3145728 || { echo "APK must be smaller than 3 MB."; exit 1; }
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mouse-Android-release
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14

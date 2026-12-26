@@ -1,0 +1,116 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out tag
+        uses: actions/checkout@v4
+
+      - name: Install MinGW-w64
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gcc-mingw-w64-x86-64
+
+      - name: Run receiver protocol unit tests
+        run: |
+          gcc -O2 -Wall -Wextra -Werror receiver/protocol_test.c -o /tmp/protocol_test
+          /tmp/protocol_test
+
+      - name: Build Windows receiver (< 2 MB)
+        run: |
+          x86_64-w64-mingw32-gcc -O2 -Os -Wall -Wextra -Werror -mwindows -s \
+            receiver/main_windows.c \
+            -o MouseBridge-Receiver.exe \
+            -lws2_32 -liphlpapi -luser32 -ladvapi32 -lkernel32
+          size=$(stat -c%s MouseBridge-Receiver.exe)
+          echo "Windows receiver size: ${size} bytes"
+          test "$size" -lt 2000000 || { echo "Receiver must be smaller than 2 MB."; exit 1; }
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build Android release APK (< 3 MB)
+        run: gradle --no-daemon assembleRelease
+
+      - name: Sign Android APK for direct install
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          src=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          test -n "$src" || { echo "APK not found"; exit 1; }
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name zipalign | sort -V | tail -n 1)
+          out="Mouse-${tag}.apk"
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.jks
+            "$ZIPALIGN" -f -p 4 "$src" /tmp/aligned.apk
+            "$APKSIGNER" sign \
+              --ks /tmp/release.jks \
+              --ks-pass "pass:${ANDROID_KEYSTORE_PASSWORD}" \
+              --ks-key-alias "${ANDROID_KEY_ALIAS}" \
+              --key-pass "pass:${ANDROID_KEY_PASSWORD}" \
+              --out "$out" /tmp/aligned.apk
+          else
+            out="Mouse-${tag}-test-signed.apk"
+            keytool -genkeypair -v \
+              -keystore /tmp/test.jks \
+              -storepass android \
+              -keypass android \
+              -alias mousebridge \
+              -keyalg RSA -keysize 2048 -validity 3650 \
+              -dname "CN=MouseBridge,O=SimBuild,C=US"
+            "$ZIPALIGN" -f -p 4 "$src" /tmp/aligned.apk
+            "$APKSIGNER" sign \
+              --ks /tmp/test.jks \
+              --ks-pass pass:android \
+              --ks-key-alias mousebridge \
+              --key-pass pass:android \
+              --out "$out" /tmp/aligned.apk
+          fi
+          size=$(stat -c%s "$out")
+          echo "Android APK: ${out} (${size} bytes)"
+          test "$size" -lt 3145728 || { echo "APK must be smaller than 3 MB."; exit 1; }
+          echo "APK_FILE=$out" >> "$GITHUB_ENV"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          win_size=$(stat -c%s MouseBridge-Receiver.exe)
+          apk_size=$(stat -c%s "$APK_FILE")
+          cat <<EOF > /tmp/release_notes.md
+          USB-first release (\`${GITHUB_REF_NAME}\`):
+
+          - **Windows Receiver** (\`MouseBridge-Receiver.exe\`, **${win_size} bytes** — well under 2 MB): invisible Win32 background app (no console window), low RAM, zero external DLL dependencies, strict USB-only (ADB reverse loopback + RNDIS/Remote NDIS/NCM/CDC USB tethering).
+          - **Android App** (\`${APK_FILE}\`, **${apk_size} bytes** — well under 3 MB): fixed \`NetworkOnMainThreadException\` by moving all socket I/O off the UI thread, coalesced sub-pixel pointer movement, click race fix, double-tap drag, two-finger scroll & right-click, and subtle USB connection dot.
+          - **Scripts**: updated \`install.bat\` and \`uninstall.bat\` with graceful \`--stop\` upgrades and USB-friendly local-subnet firewall rules.
+          EOF
+          gh release create "${GITHUB_REF_NAME}" \
+            MouseBridge-Receiver.exe \
+            "$APK_FILE" \
+            install.bat \
+            uninstall.bat \
+            --title "MouseBridge ${GITHUB_REF_NAME}" \
+            --notes-file /tmp/release_notes.md \
+            --generate-notes
