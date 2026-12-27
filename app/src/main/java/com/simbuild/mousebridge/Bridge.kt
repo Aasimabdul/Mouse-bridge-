@@ -290,42 +290,16 @@ internal class MouseBridge(
     fun findPcs(): List<Pc> = discover(usbOnly = false)
 
     private fun open(target: LinkConfig): Link? = when (target.mode) {
-        LinkMode.USB -> openUsb()
+        LinkMode.USB -> openUsb(target)
         LinkMode.WIFI -> openWifi(target)
         LinkMode.BLUETOOTH -> openBluetooth(target)
     }
 
-    private fun openUsb(): Link? {
-        openTcp(InetAddress.getByName("127.0.0.1"), 250)?.let { return it }
+    private fun openUsb(target: LinkConfig): Link? {
+        openSecure(target, InetAddress.getByName("127.0.0.1"), "usb", 250)?.let { return it }
+        if (rejected == target) return null
         val pc = discover(usbOnly = true).firstOrNull() ?: return null
-        return openTcp(InetAddress.getByName(pc.address), 1000)
-    }
-
-    private fun openTcp(host: InetAddress, connectTimeoutMs: Int): Link? {
-        val s = Socket()
-        connecting = s
-        return try {
-            s.tcpNoDelay = true
-            s.keepAlive = true
-            s.connect(InetSocketAddress(host, TCP_PORT), connectTimeoutMs)
-            // ADB reverse accepts TCP even when the PC receiver is not running,
-            // so send a ping and check for an immediate EOF.
-            s.getOutputStream().write(ByteArray(PACKET_SIZE))
-            s.soTimeout = 100
-            try {
-                if (s.getInputStream().read() == -1) {
-                    s.close()
-                    return null
-                }
-            } catch (_: SocketTimeoutException) {
-                // Good: the receiver stayed open.
-            }
-            s.soTimeout = 1500
-            Link(s.getInputStream(), s.getOutputStream(), s)
-        } catch (_: Exception) {
-            closeQuietly(s)
-            null
-        }
+        return openSecure(target, InetAddress.getByName(pc.address), pc.name, 1000)
     }
 
     private fun openWifi(target: LinkConfig): Link? {
@@ -340,14 +314,18 @@ internal class MouseBridge(
             name = pc.name
             InetAddress.getByName(pc.address)
         }
-        val id = name.ifBlank { target.host }
-        val secret = pairs.secret(id) ?: return pair(target, host, id)
+        return openSecure(target, host, name.ifBlank { target.host }, 1500)
+    }
+
+    /** Logs in with the secret shared with this PC, pairing first if there is none. */
+    private fun openSecure(target: LinkConfig, host: InetAddress, id: String, connectTimeoutMs: Int): Link? {
+        val secret = pairs.secret(id) ?: return pair(target, host, id, connectTimeoutMs)
         val s = Socket()
         connecting = s
         return try {
             s.tcpNoDelay = true
             s.keepAlive = true
-            s.connect(InetSocketAddress(host, TCP_PORT), 1500)
+            s.connect(InetSocketAddress(host, TCP_PORT), connectTimeoutMs)
             s.soTimeout = 3000
             val client = ByteArray(16).also { SecureRandom().nextBytes(it) }
             s.getOutputStream().write(header(WIFI_VERSION) + pairs.deviceId() + client)
@@ -355,7 +333,7 @@ internal class MouseBridge(
             if (data.readByte().toInt() != PAIRED) {
                 // The PC no longer knows this phone.
                 closeQuietly(s)
-                return pair(target, host, id)
+                return pair(target, host, id, connectTimeoutMs)
             }
             val server = ByteArray(16)
             data.readFully(server)
@@ -365,9 +343,11 @@ internal class MouseBridge(
             s.soTimeout = 0 // a timeout in the middle of a frame would corrupt the stream
             Link(secure.input, secure.output, s)
         } catch (_: EOFException) {
-            // The PC hung up on us, so it is running an older receiver. Stop retrying.
-            rejected = target
-            onProblem("PC refused the connection. Update Bridge on the PC (run install.bat again).")
+            // Over USB, adb accepts the connection even when the receiver is not running: keep trying.
+            if (target.mode == LinkMode.WIFI) {
+                rejected = target
+                onProblem("PC refused the connection. Update Bridge on the PC (run install.bat again).")
+            }
             closeQuietly(s)
             null
         } catch (_: Exception) {
@@ -382,23 +362,29 @@ internal class MouseBridge(
     }
 
     /** Asks the person at the PC to allow this phone. Returns null; the next attempt logs in. */
-    private fun pair(target: LinkConfig, host: InetAddress, id: String): Link? {
+    private fun pair(target: LinkConfig, host: InetAddress, id: String, connectTimeoutMs: Int): Link? {
         val s = Socket()
         connecting = s
         var asked = false
         try {
-            s.connect(InetSocketAddress(host, TCP_PORT), 1500)
-            s.soTimeout = PAIR_ANSWER_TIMEOUT_MS
+            s.connect(InetSocketAddress(host, TCP_PORT), connectTimeoutMs)
             val pairing = PhonePairing()
             val name = Build.MODEL.take(30).toByteArray(Charsets.UTF_8)
             s.getOutputStream().write(
                 header(PAIR_VERSION) + pairs.deviceId() + pairing.public + byteArrayOf(name.size.toByte()) + name
             )
-            asked = true
-            // The code follows from the PC's reply, so it can only be shown afterwards.
-            onNotice("On your PC, click Yes to allow this phone.")
             val data = DataInputStream(s.getInputStream())
-            if (data.readByte().toInt() != PAIR_YES) {
+            s.soTimeout = 700
+            val answer = try {
+                data.readByte().toInt()
+            } catch (_: SocketTimeoutException) {
+                // The PC is showing its question now.
+                asked = true
+                onNotice("On your PC, click Yes to allow this phone.")
+                s.soTimeout = PAIR_ANSWER_TIMEOUT_MS
+                data.readByte().toInt()
+            }
+            if (answer != PAIR_YES) {
                 rejected = target
                 onProblem("The PC said no. Choose it again to retry.")
                 return null
@@ -412,7 +398,7 @@ internal class MouseBridge(
             // Do not keep popping up questions on the PC.
             if (asked && !s.isClosed) {
                 rejected = target
-                onProblem("No answer from the PC. Update Bridge on the PC, then choose it again.")
+                onProblem("No answer from the PC. Choose it again to retry.")
             }
         } finally {
             closeQuietly(s)

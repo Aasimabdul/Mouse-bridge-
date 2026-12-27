@@ -9,7 +9,7 @@ on:
       version:
         description: "New tag for this release"
         required: true
-        default: "v0.6.0"
+        default: "v0.7.0"
 
 permissions:
   contents: write
@@ -104,12 +104,9 @@ jobs:
           **Bridge** turns an Android phone into a mouse and keyboard for Windows.
 
           ### New in this release
-          - **Click to connect over Wi-Fi**: no key to type, just click **Yes** on the PC the first time
-          - **Mouse buttons** (left, middle, right) and a scroll strip under and beside the touchpad
-          - **Air mouse**: turn the phone to move the pointer (needs a gyroscope), on/off button
-          - **Full Windows keyboard** in place of the phone keyboard
-          - **Connect device** is first in the menu
-          - The app stays on the phone's lock screen (switch in the menu)
+          - **Works on the lock screen, sign-in screen and screen saver**: the PC receiver is now a Windows service
+          - Starts with Windows; run \`install.bat\` once and allow the prompt
+          - USB now asks you to click **Yes** on the PC once, like Wi-Fi
 
           Install \`${APK_FILE}\` on the phone. On the PC, extract the zip and run \`install.bat\`.
           Update both together. If Android refuses the APK, uninstall the old app first.

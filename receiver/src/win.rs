@@ -1,23 +1,29 @@
+use std::ffi::c_void;
 use std::io::{self, Read, Write};
 use std::mem::{size_of, zeroed};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::os::windows::process::CommandExt;
 use std::process::Command;
 use std::ptr::{null, null_mut};
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
 use bridge_receiver::*;
-use windows_sys::core::GUID;
+use windows_sys::core::{GUID, PWSTR};
 use windows_sys::Win32::Devices::Bluetooth::*;
 use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::NetworkManagement::IpHelper::*;
 use windows_sys::Win32::NetworkManagement::Ndis::IfOperStatusUp;
 use windows_sys::Win32::Networking::WinSock::*;
 use windows_sys::Win32::Security::Cryptography::*;
+use windows_sys::Win32::Security::Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW;
+use windows_sys::Win32::Security::*;
+use windows_sys::Win32::System::RemoteDesktop::WTSGetActiveConsoleSessionId;
+use windows_sys::Win32::System::Services::*;
+use windows_sys::Win32::System::StationsAndDesktops::*;
 use windows_sys::Win32::System::DataExchange::*;
 use windows_sys::Win32::System::Memory::*;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
@@ -31,6 +37,10 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 /// Same UUID as BT_SERVICE in the Android app.
 const BT_SERVICE: GUID = GUID::from_u128(0x6b1f8c2a_4d3e_4a57_9c1b_7e2a5d90b4f1);
+const SERVICE_NAME: &str = "Bridge";
+const USER_STOP: &str = "Local\\BridgeReceiver_Stop";
+const AGENT_STOP: &str = "Global\\BridgeReceiver_Stop";
+const NO_SESSION: u32 = 0xFFFF_FFFF;
 const WM_TRAY: u32 = WM_APP + 1;
 const MENU_WIFI: usize = 1;
 const MENU_EXIT: usize = 2;
@@ -58,6 +68,8 @@ static ACTIVE: Mutex<Active> = Mutex::new(Active { id: 0, kick: None, held: 0, h
 static NEXT_ID: AtomicUsize = AtomicUsize::new(1);
 static PENDING_AUTH: AtomicUsize = AtomicUsize::new(0);
 static WIFI: AtomicBool = AtomicBool::new(false);
+/// True in the SYSTEM process the service starts in the signed-in (or sign-in) session.
+static SYSTEM_AGENT: AtomicBool = AtomicBool::new(false);
 static PAIRING: AtomicBool = AtomicBool::new(false);
 static DENIED: Mutex<Option<Instant>> = Mutex::new(None);
 static ADB_WAKE: OnceLock<Sender<()>> = OnceLock::new();
@@ -79,8 +91,28 @@ fn pc_name() -> String {
 // ---------- input injection ----------
 
 fn send(inputs: &[INPUT]) {
-    if !inputs.is_empty() {
-        unsafe { SendInput(inputs.len() as u32, inputs.as_ptr(), size_of::<INPUT>() as i32) };
+    if inputs.is_empty() {
+        return;
+    }
+    let inject = || unsafe { SendInput(inputs.len() as u32, inputs.as_ptr(), size_of::<INPUT>() as i32) };
+    if !SYSTEM_AGENT.load(Ordering::Relaxed) {
+        inject();
+        return;
+    }
+    // The lock screen, sign-in screen and secure screen saver are separate desktops.
+    unsafe {
+        let own = GetThreadDesktop(GetCurrentThreadId());
+        let current = OpenInputDesktop(0, 0, GENERIC_ALL);
+        if current.is_null() {
+            inject();
+            return;
+        }
+        let moved = SetThreadDesktop(current) != 0;
+        inject();
+        if moved {
+            SetThreadDesktop(own);
+        }
+        CloseDesktop(current);
     }
 }
 
@@ -263,13 +295,6 @@ fn disconnect_active() {
 
 // ---------- who may connect ----------
 
-#[derive(PartialEq)]
-enum Peer {
-    Trusted,
-    NeedsPairing,
-    Rejected,
-}
-
 /// (address, prefix length, is USB tethering) of every adapter that is up.
 fn interfaces() -> Vec<(u32, u8, bool)> {
     let mut found = Vec::new();
@@ -325,27 +350,19 @@ unsafe fn from_wide_ptr(pointer: *const u16) -> String {
     String::from_utf16_lossy(std::slice::from_raw_parts(pointer, len))
 }
 
-/// Loopback and USB peers are trusted; other local-subnet peers only with Wi-Fi on.
-fn classify(peer: IpAddr) -> (Peer, String) {
-    let IpAddr::V4(peer) = peer else { return (Peer::Rejected, String::new()) };
+/// This PC's address as the peer sees it, if the peer may talk to us at all:
+/// loopback, a USB tether, or the local network while Wi-Fi is allowed.
+/// Being allowed to talk is not enough to control anything; see `authenticate`.
+fn reachable(peer: IpAddr) -> Option<String> {
+    let IpAddr::V4(peer) = peer else { return None };
     if peer.is_loopback() {
-        return (Peer::Trusted, "127.0.0.1".into());
+        return Some("127.0.0.1".into());
     }
     let mut all = interfaces();
     all.sort_by_key(|i| !i.2); // USB first
-    for (ip, prefix, usb) in all {
-        if in_subnet(u32::from(peer), ip, prefix) && (usb || WIFI.load(Ordering::Relaxed)) {
-            let kind = if usb { Peer::Trusted } else { Peer::NeedsPairing };
-            return (kind, std::net::Ipv4Addr::from(ip).to_string());
-        }
-    }
-    (Peer::Rejected, String::new())
-}
-
-fn serve_tcp(stream: TcpStream) {
-    let _ = stream.set_nodelay(true);
-    let Ok(other) = stream.try_clone() else { return };
-    serve(stream, Box::new(move || drop(other.shutdown(std::net::Shutdown::Both))));
+    all.into_iter()
+        .find(|&(ip, prefix, usb)| in_subnet(u32::from(peer), ip, prefix) && (usb || WIFI.load(Ordering::Relaxed)))
+        .map(|(ip, _, _)| std::net::Ipv4Addr::from(ip).to_string())
 }
 
 fn random<const N: usize>() -> Option<[u8; N]> {
@@ -416,7 +433,7 @@ fn offer_pairing(mut stream: &TcpStream, device: &[u8; 16]) {
     // "No" is the default button, so a stray Enter does not let anyone in.
     let style = MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND;
     let yes = unsafe { MessageBoxW(null_mut(), text.as_ptr(), wide("Bridge").as_ptr(), style) } == IDYES;
-    if yes && WIFI.load(Ordering::Relaxed) {
+    if yes {
         save_secret(device, &pairing.secret);
         let _ = stream.write_all(b"Y");
         let _ = stream.write_all(&pairing.public);
@@ -437,25 +454,22 @@ fn spawn_sized(stack: usize, work: impl FnOnce() + Send + 'static) {
 
 fn tcp_server(listener: TcpListener) {
     for stream in listener.incoming().flatten() {
-        let Ok(SocketAddr::V4(peer)) = stream.peer_addr() else { continue };
-        match classify(IpAddr::V4(*peer.ip())).0 {
-            Peer::Trusted => spawn(move || serve_tcp(stream)),
-            Peer::NeedsPairing => {
-                if PENDING_AUTH.fetch_add(1, Ordering::SeqCst) >= 4 {
-                    PENDING_AUTH.fetch_sub(1, Ordering::SeqCst);
-                    continue;
-                }
-                spawn_sized(PAIR_STACK, move || {
-                    let secure = authenticate(&stream);
-                    PENDING_AUTH.fetch_sub(1, Ordering::SeqCst);
-                    let _ = stream.set_nodelay(true);
-                    if let Some(secure) = secure {
-                        serve(secure, Box::new(move || drop(stream.shutdown(std::net::Shutdown::Both))));
-                    }
-                });
-            }
-            Peer::Rejected => {}
+        let Ok(peer) = stream.peer_addr() else { continue };
+        if reachable(peer.ip()).is_none() {
+            continue;
         }
+        if PENDING_AUTH.fetch_add(1, Ordering::SeqCst) >= 4 {
+            PENDING_AUTH.fetch_sub(1, Ordering::SeqCst);
+            continue;
+        }
+        spawn_sized(PAIR_STACK, move || {
+            let secure = authenticate(&stream);
+            PENDING_AUTH.fetch_sub(1, Ordering::SeqCst);
+            let _ = stream.set_nodelay(true);
+            if let Some(secure) = secure {
+                serve(secure, Box::new(move || drop(stream.shutdown(std::net::Shutdown::Both))));
+            }
+        });
     }
 }
 
@@ -470,8 +484,7 @@ fn udp_discovery() {
         if !is_discover_request(&buf[..len]) {
             continue;
         }
-        let (kind, ip) = classify(from.ip());
-        if kind != Peer::Rejected {
+        if let Some(ip) = reachable(from.ip()) {
             let reply = format!("MOUSEBRIDGE_HERE:{ip}:{TCP_PORT}:{}", pc_name());
             let _ = socket.send_to(reply.as_bytes(), from);
         }
@@ -609,12 +622,36 @@ fn adb_watcher(changes: Receiver<()>) {
 
 // ---------- settings ----------
 
+fn settings_root() -> HKEY {
+    if SYSTEM_AGENT.load(Ordering::Relaxed) { HKEY_LOCAL_MACHINE } else { HKEY_CURRENT_USER }
+}
+
+/// Paired secrets let a phone type as SYSTEM, so ordinary programs must not read or add them.
+unsafe fn protect_settings() -> bool {
+    let sddl = wide("D:PAI(A;CI;KA;;;SY)(A;CI;KA;;;BA)");
+    let mut descriptor: PSECURITY_DESCRIPTOR = null_mut();
+    if ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.as_ptr(), 1, &mut descriptor, null_mut()) == 0 {
+        return false;
+    }
+    let mut key: HKEY = null_mut();
+    let path = wide(REG_KEY);
+    let mut done = RegCreateKeyExW(HKEY_LOCAL_MACHINE, path.as_ptr(), 0, null(), 0, KEY_ALL_ACCESS, null(),
+        &mut key, null_mut()) == 0;
+    if done {
+        let information = DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION;
+        done = RegSetKeySecurity(key, information, descriptor) == 0;
+        RegCloseKey(key);
+    }
+    LocalFree(descriptor);
+    done
+}
+
 fn reg_get(name: &str) -> Option<u32> {
     let (key, name) = (wide(REG_KEY), wide(name));
     let mut value = 0u32;
     let mut size = 4u32;
     let status = unsafe {
-        RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_DWORD, null_mut(),
+        RegGetValueW(settings_root(), key.as_ptr(), name.as_ptr(), RRF_RT_REG_DWORD, null_mut(),
             &mut value as *mut u32 as *mut _, &mut size)
     };
     (status == 0).then_some(value)
@@ -623,7 +660,7 @@ fn reg_get(name: &str) -> Option<u32> {
 fn reg_set(name: &str, value: u32) {
     let (key, name) = (wide(REG_KEY), wide(name));
     unsafe {
-        RegSetKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), REG_DWORD,
+        RegSetKeyValueW(settings_root(), key.as_ptr(), name.as_ptr(), REG_DWORD,
             &value as *const u32 as *const _, 4);
     }
 }
@@ -637,7 +674,7 @@ fn load_secret(device: &[u8; 16]) -> Option<[u8; SECRET_LEN]> {
     let mut secret = [0u8; SECRET_LEN];
     let mut size = SECRET_LEN as u32;
     let status = unsafe {
-        RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_BINARY, null_mut(),
+        RegGetValueW(settings_root(), key.as_ptr(), name.as_ptr(), RRF_RT_REG_BINARY, null_mut(),
             secret.as_mut_ptr() as *mut _, &mut size)
     };
     (status == 0 && size as usize == SECRET_LEN).then_some(secret)
@@ -646,13 +683,13 @@ fn load_secret(device: &[u8; 16]) -> Option<[u8; SECRET_LEN]> {
 fn save_secret(device: &[u8; 16], secret: &[u8; SECRET_LEN]) {
     let (key, name) = (wide(DEVICES_KEY), device_value(device));
     unsafe {
-        RegSetKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), REG_BINARY,
+        RegSetKeyValueW(settings_root(), key.as_ptr(), name.as_ptr(), REG_BINARY,
             secret.as_ptr() as *const _, SECRET_LEN as u32);
     }
 }
 
 fn forget_phones() {
-    unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(DEVICES_KEY).as_ptr()) };
+    unsafe { RegDeleteTreeW(settings_root(), wide(DEVICES_KEY).as_ptr()) };
     disconnect_active();
 }
 
@@ -699,8 +736,11 @@ unsafe fn menu(window: HWND) {
     AppendMenuW(menu, MF_SEPARATOR, 0, null());
     AppendMenuW(menu, MF_STRING | if wifi { MF_CHECKED } else { 0 }, MENU_WIFI, allow.as_ptr());
     AppendMenuW(menu, MF_STRING, MENU_FORGET, forget.as_ptr());
-    AppendMenuW(menu, MF_SEPARATOR, 0, null());
-    AppendMenuW(menu, MF_STRING, MENU_EXIT, exit.as_ptr());
+    // The service would only start it again.
+    if !SYSTEM_AGENT.load(Ordering::Relaxed) {
+        AppendMenuW(menu, MF_SEPARATOR, 0, null());
+        AppendMenuW(menu, MF_STRING, MENU_EXIT, exit.as_ptr());
+    }
 
     let mut at = POINT { x: 0, y: 0 };
     GetCursorPos(&mut at);
@@ -744,75 +784,232 @@ unsafe extern "system" fn window_proc(window: HWND, message: u32, wparam: WPARAM
     }
 }
 
-pub fn run() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let has = |flag: &str| args.iter().any(|a| a == flag);
-    let stop_name = wide("Local\\BridgeReceiver_Stop");
+// ---------- Windows service ----------
 
-    unsafe {
-        if has("--stop") {
-            let event = OpenEventW(EVENT_MODIFY_STATE, 0, stop_name.as_ptr());
-            if !event.is_null() {
-                SetEvent(event);
-                CloseHandle(event);
+static SERVICE_HANDLE: AtomicPtr<c_void> = AtomicPtr::new(null_mut());
+static SERVICE_STOP_EVENT: AtomicPtr<c_void> = AtomicPtr::new(null_mut());
+
+unsafe fn report(state: u32) {
+    let mut status: SERVICE_STATUS = zeroed();
+    status.dwServiceType = SERVICE_WIN32_OWN_PROCESS;
+    status.dwCurrentState = state;
+    status.dwControlsAccepted = if state == SERVICE_RUNNING { SERVICE_ACCEPT_STOP | SERVICE_ACCEPT_SHUTDOWN } else { 0 };
+    SetServiceStatus(SERVICE_HANDLE.load(Ordering::SeqCst), &status);
+}
+
+unsafe extern "system" fn service_control(control: u32, _: u32, _: *mut c_void, _: *mut c_void) -> u32 {
+    if control == SERVICE_CONTROL_STOP || control == SERVICE_CONTROL_SHUTDOWN {
+        report(SERVICE_STOP_PENDING);
+        SetEvent(SERVICE_STOP_EVENT.load(Ordering::SeqCst));
+    }
+    0
+}
+
+/// Starts the receiver as SYSTEM inside the session that owns the screen and keyboard.
+unsafe fn start_agent(session: u32) -> Option<HANDLE> {
+    let exe = std::env::current_exe().ok()?;
+    let exe = exe.to_str()?;
+    let mut own: HANDLE = null_mut();
+    if OpenProcessToken(GetCurrentProcess(), TOKEN_ALL_ACCESS, &mut own) == 0 {
+        return None;
+    }
+    let mut token: HANDLE = null_mut();
+    let copied = DuplicateTokenEx(own, TOKEN_ALL_ACCESS, null(), SecurityImpersonation, TokenPrimary, &mut token);
+    CloseHandle(own);
+    if copied == 0 {
+        return None;
+    }
+    let mut process: PROCESS_INFORMATION = zeroed();
+    let moved = SetTokenInformation(token, TokenSessionId, &session as *const u32 as *const c_void, 4);
+    let mut created = 0;
+    if moved != 0 {
+        let mut desktop = wide("winsta0\\default");
+        let mut startup: STARTUPINFOW = zeroed();
+        startup.cb = size_of::<STARTUPINFOW>() as u32;
+        startup.lpDesktop = desktop.as_mut_ptr();
+        let application = wide(exe);
+        let mut command = wide(&format!("\"{exe}\" --agent"));
+        created = CreateProcessAsUserW(token, application.as_ptr(), command.as_mut_ptr(), null(), null(), 0,
+            CREATE_NO_WINDOW_FLAG, null(), null(), &startup, &mut process);
+    }
+    CloseHandle(token);
+    if created == 0 {
+        return None;
+    }
+    CloseHandle(process.hThread);
+    Some(process.hProcess)
+}
+
+unsafe fn end_agent(process: HANDLE) {
+    // Ask first, so that held mouse buttons are released.
+    let stop = OpenEventW(EVENT_MODIFY_STATE, 0, wide(AGENT_STOP).as_ptr());
+    if !stop.is_null() {
+        SetEvent(stop);
+        CloseHandle(stop);
+    }
+    if WaitForSingleObject(process, 3000) != WAIT_OBJECT_0 {
+        TerminateProcess(process, 1);
+    }
+    CloseHandle(process);
+}
+
+unsafe extern "system" fn service_body(_: u32, _: *mut PWSTR) {
+    let name = wide(SERVICE_NAME);
+    let handle = RegisterServiceCtrlHandlerExW(name.as_ptr(), Some(service_control), null());
+    if handle.is_null() {
+        return;
+    }
+    SERVICE_HANDLE.store(handle, Ordering::SeqCst);
+    let stop = CreateEventW(null(), 1, 0, null());
+    SERVICE_STOP_EVENT.store(stop, Ordering::SeqCst);
+    report(SERVICE_RUNNING);
+
+    let mut agent: Option<(HANDLE, u32)> = None;
+    loop {
+        // Signing out, switching user or a crash: put a receiver where the screen now is.
+        let session = WTSGetActiveConsoleSessionId();
+        if let Some((process, running_in)) = agent {
+            if running_in != session || WaitForSingleObject(process, 0) == WAIT_OBJECT_0 {
+                end_agent(process);
+                agent = None;
             }
-            return;
         }
-        if has("--wifi-on") {
-            reg_set("WiFi", 1);
-            return;
+        if agent.is_none() && session != NO_SESSION {
+            agent = start_agent(session).map(|process| (process, session));
         }
+        if WaitForSingleObject(stop, 2000) == WAIT_OBJECT_0 {
+            break;
+        }
+    }
+    if let Some((process, _)) = agent {
+        end_agent(process);
+    }
+    report(SERVICE_STOPPED);
+}
 
-        let mutex = CreateMutexW(null(), 1, wide("Local\\BridgeReceiver").as_ptr());
-        if mutex.is_null() || GetLastError() == ERROR_ALREADY_EXISTS {
-            return;
-        }
-        let stop = CreateEventW(null(), 1, 0, stop_name.as_ptr());
-        let mut wsa: WSADATA = zeroed();
-        if stop.is_null() || WSAStartup(0x0202, &mut wsa) != 0 {
-            return;
-        }
-        load_settings();
+unsafe fn run_service() {
+    let mut name = wide(SERVICE_NAME);
+    let table = [
+        SERVICE_TABLE_ENTRYW { lpServiceName: name.as_mut_ptr(), lpServiceProc: Some(service_body) },
+        SERVICE_TABLE_ENTRYW { lpServiceName: null_mut(), lpServiceProc: None },
+    ];
+    StartServiceCtrlDispatcherW(table.as_ptr());
+}
 
-        // A hidden top-level window: message-only windows get no device-change broadcasts.
-        let class_name = wide("BridgeReceiverWindow");
-        let instance = GetModuleHandleW(null());
-        let mut class: WNDCLASSW = zeroed();
-        class.lpfnWndProc = Some(window_proc);
-        class.hInstance = instance;
-        class.lpszClassName = class_name.as_ptr();
-        RegisterClassW(&class);
-        let _ = TASKBAR_CREATED.set(RegisterWindowMessageW(wide("TaskbarCreated").as_ptr()));
-        let window = CreateWindowExW(0, class_name.as_ptr(), class_name.as_ptr(), WS_POPUP, 0, 0, 0, 0,
-            null_mut(), null_mut(), instance, null());
+// ---------- start ----------
 
-        let Ok(listener) = TcpListener::bind(("0.0.0.0", TCP_PORT)) else { return };
+/// A hidden top-level window: message-only windows get no device-change broadcasts.
+unsafe fn hidden_window() -> HWND {
+    let class_name = wide("BridgeReceiverWindow");
+    let instance = GetModuleHandleW(null());
+    let mut class: WNDCLASSW = zeroed();
+    class.lpfnWndProc = Some(window_proc);
+    class.hInstance = instance;
+    class.lpszClassName = class_name.as_ptr();
+    RegisterClassW(&class);
+    CreateWindowExW(0, class_name.as_ptr(), class_name.as_ptr(), WS_POPUP, 0, 0, 0, 0,
+        null_mut(), null_mut(), instance, null())
+}
+
+unsafe fn single_instance(name: &str) -> bool {
+    let mutex = CreateMutexW(null(), 1, wide(name).as_ptr());
+    !mutex.is_null() && GetLastError() != ERROR_ALREADY_EXISTS
+}
+
+/// `adb reverse` runs as the signed-in user, never as SYSTEM: adb.exe lives in folders
+/// that the user can write to.
+unsafe fn run_adb() {
+    if !single_instance("Local\\BridgeAdb") {
+        return;
+    }
+    let (wake, changes) = channel();
+    let _ = ADB_WAKE.set(wake);
+    hidden_window();
+    spawn(move || adb_watcher(changes));
+    let mut message: MSG = zeroed();
+    while GetMessageW(&mut message, null_mut(), 0, 0) > 0 {
+        DispatchMessageW(&message);
+    }
+}
+
+pub fn run() {
+    let mode = std::env::args().nth(1).unwrap_or_default();
+    unsafe {
+        match mode.as_str() {
+            "--service" => run_service(),
+            "--adb" => run_adb(),
+            "--agent" => {
+                SYSTEM_AGENT.store(true, Ordering::SeqCst);
+                if protect_settings() {
+                    run_receiver(AGENT_STOP, "Local\\BridgeReceiverAgent");
+                }
+            }
+            "--stop" => {
+                let event = OpenEventW(EVENT_MODIFY_STATE, 0, wide(USER_STOP).as_ptr());
+                if !event.is_null() {
+                    SetEvent(event);
+                    CloseHandle(event);
+                }
+            }
+            // Without the service: works on the unlocked desktop only.
+            _ => run_receiver(USER_STOP, "Local\\BridgeReceiver"),
+        }
+    }
+}
+
+unsafe fn run_receiver(stop_name: &str, instance_name: &str) {
+    if !single_instance(instance_name) {
+        return;
+    }
+    let stop = CreateEventW(null(), 1, 0, wide(stop_name).as_ptr());
+    let mut wsa: WSADATA = zeroed();
+    if stop.is_null() || WSAStartup(0x0202, &mut wsa) != 0 {
+        return;
+    }
+    load_settings();
+
+    let _ = TASKBAR_CREATED.set(RegisterWindowMessageW(wide("TaskbarCreated").as_ptr()));
+    let window = hidden_window();
+    // Explorer is less privileged than SYSTEM; let its tray messages through.
+    ChangeWindowMessageFilterEx(window, WM_TRAY, MSGFLT_ALLOW, null_mut());
+    ChangeWindowMessageFilterEx(window, *TASKBAR_CREATED.get().unwrap_or(&0), MSGFLT_ALLOW, null_mut());
+
+    // Right after a restart of the agent the old socket may take a moment to go.
+    let Some(listener) = (0..10).find_map(|attempt| {
+        if attempt > 0 {
+            thread::sleep(Duration::from_millis(500));
+        }
+        TcpListener::bind(("0.0.0.0", TCP_PORT)).ok()
+    }) else {
+        return;
+    };
+    spawn(move || tcp_server(listener));
+    spawn(udp_discovery);
+    spawn(bluetooth_server);
+    if !SYSTEM_AGENT.load(Ordering::Relaxed) {
         let (wake, changes) = channel();
         let _ = ADB_WAKE.set(wake);
-        spawn(move || tcp_server(listener));
-        spawn(udp_discovery);
-        spawn(bluetooth_server);
         spawn(move || adb_watcher(changes));
-        tray(window, NIM_ADD);
-
-        let mut message: MSG = zeroed();
-        loop {
-            let woke = MsgWaitForMultipleObjects(1, &stop, 0, INFINITE, QS_ALLINPUT);
-            if woke != WAIT_OBJECT_0 + 1 {
-                break; // stop requested or wait failed
-            }
-            let mut quit = false;
-            while PeekMessageW(&mut message, null_mut(), 0, 0, PM_REMOVE) != 0 {
-                quit |= message.message == WM_QUIT;
-                TranslateMessage(&message);
-                DispatchMessageW(&message);
-            }
-            if quit {
-                break;
-            }
-        }
-        // Release held buttons; process exit closes the sockets and threads.
-        set_buttons(&mut ACTIVE.lock().unwrap(), 0);
-        tray(window, NIM_DELETE);
     }
+    tray(window, NIM_ADD);
+
+    let mut message: MSG = zeroed();
+    loop {
+        let woke = MsgWaitForMultipleObjects(1, &stop, 0, INFINITE, QS_ALLINPUT);
+        if woke != WAIT_OBJECT_0 + 1 {
+            break; // stop requested or wait failed
+        }
+        let mut quit = false;
+        while PeekMessageW(&mut message, null_mut(), 0, 0, PM_REMOVE) != 0 {
+            quit |= message.message == WM_QUIT;
+            TranslateMessage(&message);
+            DispatchMessageW(&message);
+        }
+        if quit {
+            break;
+        }
+    }
+    // Release held buttons; process exit closes the sockets and threads.
+    set_buttons(&mut ACTIVE.lock().unwrap(), 0);
+    tray(window, NIM_DELETE);
 }

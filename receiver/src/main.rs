@@ -1,8 +1,9 @@
 //! Bridge receiver: a tiny background Windows server for the Bridge Android app.
 //!
-//!   (no flags)   start in the background (single instance, tray icon)
-//!   --stop       stop the running instance
-//!   --wifi-on    allow Wi-Fi (on by default)
+//!   --service    run by Windows; starts `--agent` as SYSTEM where the screen is
+//!   --adb        keeps `adb reverse` set up, as the signed-in user
+//!   (no flags)   run without the service (unlocked desktop only)
+//!   --stop       stop that instance
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 #[cfg(windows)]

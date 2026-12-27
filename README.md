@@ -26,7 +26,7 @@ Small, offline, no ads, no accounts.
 
 ## Install
 
-**PC (Windows):** extract the Windows zip and run `install.bat`. That is all: Bridge starts in the background and again every time Windows starts. Allow the one Windows prompt so it can be reached over Wi-Fi.
+**PC (Windows):** extract the Windows zip, run `install.bat` and allow the Windows prompt. That is all: Bridge is installed as a service, starts with Windows and also works on the lock screen, sign-in screen and screen saver.
 
 **Phone (Android 8+):** install the APK and open Bridge.
 
@@ -35,7 +35,7 @@ Small, offline, no ads, no accounts.
 | | How |
 |---|---|
 | **USB** | Turn on *USB debugging* (needs `adb` on the PC) or *USB tethering*. Connects by itself. |
-| **Wi-Fi** | Same network. **More → Connect device**, tap your PC, then click **Yes** on the PC the first time. No password. |
+| **Wi-Fi** | Same network. **More → Connect device**, tap your PC, then click **Yes** on the PC the first time. No password. (USB asks once too.) |
 | **Bluetooth** | Pair the phone and PC in their settings, then **More → Connect device → Bluetooth**. |
 
 > Wi-Fi traffic is encrypted automatically. Only phones you allowed on the PC can connect; **Forget paired phones** in the tray menu removes them.
@@ -64,9 +64,10 @@ Under the pad are **Left**, **Middle** and **Right** buttons (hold to drag), and
 
 ## Limits
 
-- Bridge does not work on the Windows lock screen or sign-in screen.
+- A sleeping or hibernating PC cannot be woken or controlled.
+- Bridge runs as a Windows service with full rights, so only allow your own phone.
 - Characters that are not on the PC keyboard layout cannot be typed; use Send clipboard.
-- Windows does not let Bridge type into apps running as Administrator, and Ctrl+Alt+Del cannot be sent.
+- Ctrl+Alt+Del cannot be sent.
 - The app and the Windows receiver should be the same version.
 
 ## Build

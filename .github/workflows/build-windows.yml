@@ -52,4 +52,6 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item (Get-ChildItem artifact -Recurse -Filter Bridge-Receiver.exe).FullName .
-          ./tools/smoke_test.ps1
+          python -m pip install cryptography
+          python tools/smoke_test.py
+          if ($LASTEXITCODE -ne 0) { throw 'smoke test failed' }

@@ -26,11 +26,11 @@ Packet types:
 
 ## USB discovery and transport
 
-USB peers are trusted:
+USB connections (and loopback) pair and log in exactly like Wi-Fi, described below.
 
 1. **ADB reverse over USB (preferred plug-and-play when USB Debugging is on)**
-   - The Windows receiver watches `WM_DEVICECHANGE` and silently runs `adb.exe reverse tcp:5000 tcp:5000` (if `adb.exe` is beside the EXE, on `PATH`, or in `%LOCALAPPDATA%\Android\Sdk\platform-tools\`).
-   - The Android app connects directly to `127.0.0.1:5000` and probes with a 7-byte type `0` ping.
+   - `Bridge-Receiver.exe --adb`, running as the signed-in user, watches `WM_DEVICECHANGE` and silently runs `adb.exe reverse tcp:5000 tcp:5000` (if `adb.exe` is beside the EXE, on `PATH`, or in `%LOCALAPPDATA%\Android\Sdk\platform-tools\`).
+   - The Android app connects to `127.0.0.1:5000`.
    - Requires no Wi-Fi and no Windows Firewall rules.
 
 2. **USB Tethering (RNDIS / Remote NDIS / NCM / ECM / CDC)**
@@ -44,7 +44,7 @@ RFCOMM, service UUID `6b1f8c2a-4d3e-4a57-9c1b-7e2a5d90b4f1`. Authentication and 
 
 ## Wi-Fi
 
-On unless switched off from the tray icon. Peers must be on a local subnet and be paired.
+Every TCP connection, over Wi-Fi or USB, uses this. Wi-Fi is on unless switched off from the tray icon.
 
 Every phone has a random 16-byte device id.
 

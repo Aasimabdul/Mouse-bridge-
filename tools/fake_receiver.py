@@ -5,7 +5,6 @@ checks that the app really speaks the protocol in PROTOCOL.md.
 """
 import hashlib
 import hmac
-import itertools
 import os
 import socket
 import threading
@@ -76,8 +75,6 @@ server.listen()
 
 
 def serve(client):
-    chunks = iter(lambda: client.recv(256), b"")
-    send = client.sendall
     data = b""
     try:
         first = exactly(client, 7)
@@ -92,7 +89,7 @@ def serve(client):
                 return
             chunks, send = encrypted(client, device)
         else:
-            chunks = itertools.chain([first], chunks)
+            return  # everything must log in
         for chunk in chunks:
             data += chunk
             while len(data) >= 7:
