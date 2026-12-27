@@ -26,11 +26,8 @@ copy /Y "%SOURCE%" "%TARGET%" >nul || (
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v Bridge /t REG_SZ /d "\"%TARGET%\"" /f >nul
 
 echo.
-echo Wi-Fi is encrypted. Allow it if you want to connect without a cable.
-choice /c YN /t 30 /d N /m "Allow Wi-Fi connection"
-if errorlevel 2 goto start
+echo Allow the Windows prompt to open the firewall for your local network (for Wi-Fi).
 set "SELF=%~f0"
-echo Allow the Windows prompt to open the firewall for your local network.
 powershell -NoProfile -Command "Start-Process -Verb RunAs -Wait -FilePath $env:SELF -ArgumentList 'firewall'"
 "%TARGET%" --wifi-on
 

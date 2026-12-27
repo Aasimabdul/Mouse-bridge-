@@ -12,11 +12,11 @@ Small, offline, no ads, no accounts.
 
 ## Screenshots
 
-| Touchpad (dark) | More menu | Keyboard |
+| Touchpad and mouse buttons | More menu | Windows keyboard |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/touchpad-dark.png" width="240" alt="Dark full-screen touchpad"> | <img src="docs/screenshots/more.png" width="240" alt="More menu"> | <img src="docs/screenshots/keyboard.png" width="240" alt="Keyboard with PC keys"> |
+| <img src="docs/screenshots/touchpad-dark.png" width="240" alt="Dark full-screen touchpad"> | <img src="docs/screenshots/more.png" width="240" alt="More menu"> | <img src="docs/screenshots/keyboard.png" width="240" alt="Full Windows keyboard"> |
 
-| Touchpad (light) | Connection info | Choose connection |
+| Touchpad (light) | Connection info | Connect device |
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/touchpad-light.png" width="240" alt="Light touchpad"> | <img src="docs/screenshots/connection-info.png" width="240" alt="Connection info"> | <img src="docs/screenshots/choose-connection.png" width="240" alt="USB, Wi-Fi or Bluetooth"> |
 
@@ -26,7 +26,7 @@ Small, offline, no ads, no accounts.
 
 ## Install
 
-**PC (Windows):** extract the Windows zip and run `install.bat`. That is all: Bridge starts in the background and again every time Windows starts. It asks once whether to allow Wi-Fi.
+**PC (Windows):** extract the Windows zip and run `install.bat`. That is all: Bridge starts in the background and again every time Windows starts. Allow the one Windows prompt so it can be reached over Wi-Fi.
 
 **Phone (Android 8+):** install the APK and open Bridge.
 
@@ -35,10 +35,10 @@ Small, offline, no ads, no accounts.
 | | How |
 |---|---|
 | **USB** | Turn on *USB debugging* (needs `adb` on the PC) or *USB tethering*. Connects by itself. |
-| **Wi-Fi** | Same network. Allow Wi-Fi on the PC, then **More → Choose PC → Wi-Fi**, pick the PC and enter its Wi-Fi key once. |
-| **Bluetooth** | Pair the phone and PC in their settings, then **More → Choose PC → Bluetooth**. |
+| **Wi-Fi** | Same network. **More → Connect device**, tap your PC, then click **Yes** on the PC the first time. No password. |
+| **Bluetooth** | Pair the phone and PC in their settings, then **More → Connect device → Bluetooth**. |
 
-> Wi-Fi traffic is encrypted with AES-256-GCM. Keep the Wi-Fi key private.
+> Wi-Fi traffic is encrypted automatically. Only phones you allowed on the PC can connect; **Forget paired phones** in the tray menu removes them.
 
 ## Touch controls
 
@@ -51,16 +51,21 @@ Small, offline, no ads, no accounts.
 | Three-finger tap | Middle click |
 | Two-finger swipe | Scroll up, down or sideways |
 
-**More → Keyboard** types with your phone keyboard and adds Esc, Tab, Ctrl, Alt, Shift, Win, arrows, F1–F12, Copy, Paste, Undo, Alt+Tab and more. Ctrl, Alt, Shift and Win apply to the next key only.
+Under the pad are **Left**, **Middle** and **Right** buttons (hold to drag), and a scroll strip sits beside it.
 
 ## More menu
 
-- **Media & slides**: play/pause, next, previous, volume, mute, start and control a slideshow.
-- **Send clipboard to PC**: copy on the phone, send, paste on the PC.
-- **Pointer speed** and **scroll direction**.
+- **Connect device**: PCs on your Wi-Fi, USB, Bluetooth or an IP address.
+- **Windows keyboard**: a full PC keyboard in landscape with Esc, F1–F12, Ctrl, Win, Alt, arrows and more. Ctrl, Alt, Shift and Win apply to the next key only; tap Win twice for the Start menu.
+- **Air mouse**: hold the phone like a TV remote and turn it to move the pointer. Touch still works. Also on the **Air** button.
+- **Media & slides**: play/pause, next, previous, volume, mute, slideshow.
+- **Send clipboard to PC**, **pointer speed**, **scroll direction**, **theme**.
+- **Stay on lock screen**: the app stays usable over the phone's lock screen (clipboard sending is blocked while locked).
 
 ## Limits
 
+- Bridge does not work on the Windows lock screen or sign-in screen.
+- Characters that are not on the PC keyboard layout cannot be typed; use Send clipboard.
 - Windows does not let Bridge type into apps running as Administrator, and Ctrl+Alt+Del cannot be sent.
 - The app and the Windows receiver should be the same version.
 

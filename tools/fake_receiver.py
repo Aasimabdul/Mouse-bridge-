@@ -10,9 +10,11 @@ import os
 import socket
 import threading
 
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-KEY = b"DEM0123456789ABC"
+paired = {}  # device id -> secret
 
 
 def exactly(client, count):
@@ -25,13 +27,25 @@ def exactly(client, count):
     return data
 
 
-def encrypted(client):
+def pair(client, device):
+    """Says "Yes" to the phone, as the person at the PC would."""
+    phone = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), exactly(client, 65))
+    exactly(client, exactly(client, 1)[0])  # phone name
+    private = ec.generate_private_key(ec.SECP256R1())
+    shared = private.exchange(ec.ECDH(), phone)
+    paired[device] = hashlib.sha256(b"bridge pair" + shared + device).digest()
+    client.sendall(b"Y" + private.public_key().public_bytes(
+        serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint))
+    print("phone-paired", flush=True)
+
+
+def encrypted(client, device):
     """Yields decrypted frames; replies 'K' after the first one."""
     client_nonce = exactly(client, 16)
     server_nonce = os.urandom(16)
-    client.sendall(server_nonce)
+    client.sendall(b"P" + server_nonce)
     opener, sealer = (
-        AESGCM(hmac.new(KEY, label + client_nonce + server_nonce, hashlib.sha256).digest())
+        AESGCM(hmac.new(paired[device], label + client_nonce + server_nonce, hashlib.sha256).digest())
         for label in (b"bridge c2s", b"bridge s2c")
     )
     received = sent = 0
@@ -68,7 +82,15 @@ def serve(client):
     try:
         first = exactly(client, 7)
         if first[0] == 7:
-            chunks, send = encrypted(client)
+            device = exactly(client, 16)
+            if first[1] == 4:
+                pair(client, device)
+                return
+            if device not in paired:
+                exactly(client, 16)
+                client.sendall(b"U")
+                return
+            chunks, send = encrypted(client, device)
         else:
             chunks = itertools.chain([first], chunks)
         for chunk in chunks:

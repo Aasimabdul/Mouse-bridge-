@@ -3,6 +3,8 @@ package com.simbuild.mousebridge
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.KeyguardManager
+import android.content.pm.ActivityInfo
 import android.widget.ScrollView
 import android.content.ClipboardManager
 import android.app.AlertDialog
@@ -63,7 +65,13 @@ class MainActivity : Activity() {
     private lateinit var surface: TouchSurface
     private lateinit var keyPanel: KeyPanel
     private lateinit var mediaPanel: KeyPanel
-    private lateinit var imeCatcher: ImeCatcher
+    private lateinit var mousePad: LinearLayout
+    private lateinit var mouseButtons: LinearLayout
+    private lateinit var scrollStrip: ScrollStrip
+    private lateinit var airButton: TextView
+    private lateinit var airMouse: AirMouse
+    private val buttonViews = ArrayList<TextView>()
+    private var airOn = false
     private lateinit var status: TextView
     private lateinit var more: TextView
 
@@ -110,9 +118,12 @@ class MainActivity : Activity() {
                     showStatus()
                 }
             },
-            onProblem = { message -> runOnUiThread { toast(message) } }
+            onProblem = { message -> runOnUiThread { toast(message) } },
+            onNotice = { message -> runOnUiThread { toast(message) } }
         )
         typist = Typist(bridge)
+        airMouse = AirMouse(this, bridge)
+        airOn = prefs.getBoolean("air", false) && airMouse.available
         buildLayout()
         applyTheme()
 
@@ -127,6 +138,8 @@ class MainActivity : Activity() {
         } catch (_: Throwable) {
             // The reconnect loop keeps polling if a ROM blocks this registration.
         }
+        applyLockScreen()
+        applyOrientation()
         bridge.configure(savedLink())
         bridge.start()
     }
@@ -137,46 +150,99 @@ class MainActivity : Activity() {
 
     private fun buildLayout() {
         surface = TouchSurface(this, bridge)
-        imeCatcher = ImeCatcher(this, typist)
+        scrollStrip = ScrollStrip(this, bridge)
         keyPanel = KeyPanel(this, typist).apply { visibility = View.GONE }
         mediaPanel = KeyPanel(this, typist, media = true).apply { visibility = View.GONE }
+        mousePad = LinearLayout(this).apply {
+            addView(surface, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
+            addView(scrollStrip, LinearLayout.LayoutParams(dp(44), MATCH_PARENT).apply { setMargins(dp(4), dp(8), dp(8), dp(4)) })
+        }
+        mouseButtons = LinearLayout(this).apply {
+            setPadding(dp(5), 0, dp(5), 0)
+            addView(mouseButton("Left", BUTTON_LEFT), buttonSize(3f))
+            addView(mouseButton("Middle", BUTTON_MIDDLE), buttonSize(1.4f))
+            addView(mouseButton("Right", BUTTON_RIGHT), buttonSize(3f))
+        }
         applyPointerSettings()
         status = TextView(this).apply {
             textSize = 13f
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(20), 0, 0, 0)
+            setOnClickListener { connectDevice() }
+        }
+        airButton = TextView(this).apply {
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setPadding(dp(14), 0, dp(14), 0)
+            setOnClickListener { toggleAir() }
         }
         more = TextView(this).apply {
             text = "More ⋯"
             textSize = 15f
             gravity = Gravity.CENTER
-            setPadding(dp(20), 0, dp(20), 0)
+            setPadding(dp(14), 0, dp(20), 0)
             setOnClickListener { showMore() }
         }
         val bar = LinearLayout(this).apply {
             addView(status, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
+            addView(airButton, LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT))
             addView(more, LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT))
         }
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(surface, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(mousePad, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(mouseButtons, LinearLayout.LayoutParams(MATCH_PARENT, dp(76)))
             addView(keyPanel, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(mediaPanel, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, dp(52)))
-            addView(imeCatcher, LinearLayout.LayoutParams(1, 1))
+            addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, dp(44)))
         }
         applyWindowInsets()
         setContentView(root)
+    }
+
+    private fun buttonSize(weight: Float) =
+        LinearLayout.LayoutParams(0, MATCH_PARENT, weight).apply { setMargins(dp(3), dp(4), dp(3), dp(4)) }
+
+    /** Held down as long as the finger is, so dragging works. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun mouseButton(label: String, button: Int): TextView = TextView(this).apply {
+        text = label
+        textSize = 14f
+        gravity = Gravity.CENTER
+        setOnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    view.alpha = 0.5f
+                    view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    bridge.setButton(button, true)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    view.alpha = 1f
+                    bridge.setButton(button, false)
+                }
+            }
+            true
+        }
+        buttonViews.add(this)
     }
 
     private fun applyTheme() {
         val colors = palette
         root.setBackgroundColor(colors.background)
         surface.setColors(colors.background, colors.muted)
+        scrollStrip.setColors(colors.surface, colors.muted)
+        for (button in buttonViews) {
+            button.setTextColor(colors.text)
+            button.background = GradientDrawable().apply {
+                setColor(colors.surface)
+                cornerRadius = dp(14).toFloat()
+            }
+        }
         keyPanel.setColors(colors.text, colors.surface)
         mediaPanel.setColors(colors.text, colors.surface)
         status.setTextColor(colors.muted)
         more.setTextColor(colors.text)
+        showAir()
         showStatus()
         hideSystemBars()
     }
@@ -249,7 +315,9 @@ class MainActivity : Activity() {
             }
             list.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
-        item(if (keyboardOpen) "Hide keyboard" else "Keyboard") { setKeyboardOpen(!keyboardOpen) }
+        item("Connect device") { connectDevice() }
+        item(if (keyboardOpen) "Hide keyboard" else "Windows keyboard") { setKeyboardOpen(!keyboardOpen) }
+        item(if (airOn) "Air mouse: on" else "Air mouse: off") { toggleAir() }
         item(if (mediaPanel.visibility == View.VISIBLE) "Hide media keys" else "Media & slides") { toggleMedia() }
         item("Send clipboard to PC") { root.postDelayed({ sendClipboard() }, 300) }
         item("Pointer speed") { chooseSpeed() }
@@ -257,7 +325,10 @@ class MainActivity : Activity() {
             prefs.edit().putBoolean("reverse", !prefs.getBoolean("reverse", false)).apply()
             applyPointerSettings()
         }
-        item("Choose PC / connection") { chooseLink() }
+        item(if (prefs.getBoolean("lockscreen", true)) "Stay on lock screen: on" else "Stay on lock screen: off") {
+            prefs.edit().putBoolean("lockscreen", !prefs.getBoolean("lockscreen", true)).apply()
+            applyLockScreen()
+        }
         item("Connection info") { showInfo() }
         item(if (dark) "Light theme" else "Dark theme") {
             prefs.edit().putBoolean("dark", !dark).apply()
@@ -275,6 +346,8 @@ class MainActivity : Activity() {
     private fun applyPointerSettings() {
         surface.pointerGain = SPEED_GAINS[prefs.getInt("speed", 1).coerceIn(0, SPEED_GAINS.lastIndex)]
         surface.scrollSign = if (prefs.getBoolean("reverse", false)) -1 else 1
+        scrollStrip.scrollSign = surface.scrollSign
+        airMouse.gain = surface.pointerGain / SPEED_GAINS[1]
     }
 
     private fun chooseSpeed() {
@@ -294,7 +367,51 @@ class MainActivity : Activity() {
         mediaPanel.visibility = if (show) View.VISIBLE else View.GONE
     }
 
+    // ---------- air mouse and lock screen ----------
+
+    private fun toggleAir() {
+        if (!airMouse.available) {
+            toast("This phone has no gyroscope.")
+            return
+        }
+        airOn = !airOn
+        prefs.edit().putBoolean("air", airOn).apply()
+        if (airOn) airMouse.start() else airMouse.stop()
+        applyOrientation()
+        showAir()
+    }
+
+    private fun showAir() {
+        airButton.text = if (airOn) "◉ Air" else "○ Air"
+        airButton.setTextColor(if (airOn) CONNECTED_GREEN else palette.muted)
+    }
+
+    /** The keyboard needs the width; the air mouse is aimed like a remote, upright. */
+    private fun applyOrientation() {
+        requestedOrientation = when {
+            keyboardOpen -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            airOn -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun applyLockScreen() {
+        val show = prefs.getBoolean("lockscreen", true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(show)
+        } else if (show) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED)
+        }
+    }
+
     private fun sendClipboard() {
+        if ((getSystemService(KEYGUARD_SERVICE) as KeyguardManager).isKeyguardLocked) {
+            toast("Unlock the phone to send the clipboard.")
+            return
+        }
         val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
         val text = clipboard.primaryClip?.takeIf { it.itemCount > 0 }
             ?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
@@ -328,14 +445,13 @@ class MainActivity : Activity() {
     private fun savedLink(): LinkConfig {
         fun text(key: String) = prefs.getString(key, "").orEmpty()
         val mode = LinkMode.values().firstOrNull { it.name == text("mode") } ?: LinkMode.USB
-        return LinkConfig(mode, text("host"), text("key"), text("bt"), text("pc"))
+        return LinkConfig(mode, text("host"), text("bt"), text("pc"))
     }
 
     private fun applyLink(config: LinkConfig) {
         prefs.edit()
             .putString("mode", config.mode.name)
             .putString("host", config.host)
-            .putString("key", config.key)
             .putString("bt", config.btAddress)
             .putString("pc", config.pcName)
             .apply()
@@ -345,20 +461,8 @@ class MainActivity : Activity() {
         bridge.configure(config)
     }
 
-    private fun chooseLink() {
-        AlertDialog.Builder(this, dialogTheme)
-            .setTitle("Connect using")
-            .setItems(arrayOf("USB cable", "Wi-Fi", "Bluetooth")) { _, which ->
-                when (which) {
-                    0 -> applyLink(savedLink().copy(mode = LinkMode.USB))
-                    1 -> searchWifi()
-                    else -> askBluetooth()
-                }
-            }
-            .show()
-    }
-
-    private fun searchWifi() {
+    /** One list: PCs found on Wi-Fi (tap to connect), then the other ways. */
+    private fun connectDevice() {
         toast("Searching for PCs…")
         Thread {
             val found = bridge.findPcs()
@@ -367,44 +471,39 @@ class MainActivity : Activity() {
     }
 
     private fun showPcs(found: List<Pc>) {
-        val names = found.map { "${it.name}  (${it.address})" } + "Enter IP address…"
+        val names = found.map { "${it.name}  (Wi-Fi)" } + listOf("USB cable", "Bluetooth", "Enter IP address…")
         AlertDialog.Builder(this, dialogTheme)
-            .setTitle(if (found.isEmpty()) "No PC found" else "Choose your PC")
+            .setTitle(if (found.isEmpty()) "No PC found on Wi-Fi" else "Connect device")
             .setItems(names.toTypedArray()) { _, which ->
                 val pc = found.getOrNull(which)
-                // Found PCs are remembered by name, because their IP address can change.
-                if (pc != null) askKey(pc.name, "") else askAddress()
+                if (pc != null) {
+                    // Found PCs are remembered by name, because their IP address can change.
+                    applyLink(savedLink().copy(mode = LinkMode.WIFI, host = "", pcName = pc.name))
+                } else {
+                    when (which - found.size) {
+                        0 -> applyLink(savedLink().copy(mode = LinkMode.USB))
+                        1 -> askBluetooth()
+                        else -> askAddress()
+                    }
+                }
             }
             .show()
     }
 
     private fun askAddress() {
-        ask("PC IP address", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI, savedLink().host, 64) {
-            if (it.isNotBlank()) askKey("", it)
-        }
-    }
-
-    private fun askKey(name: String, host: String) {
-        val type = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or
-            InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-        ask("Wi-Fi key from the PC tray icon", type, savedLink().key, 24) { typed ->
-            val key = normalizeKey(typed)
-            if (key.length != 16) toast("The key has 16 characters.")
-            else applyLink(savedLink().copy(mode = LinkMode.WIFI, host = host, key = key, pcName = name))
-        }
-    }
-
-    private fun ask(title: String, type: Int, value: String, maxLength: Int, done: (String) -> Unit) {
         val builder = AlertDialog.Builder(this, dialogTheme)
         val input = EditText(builder.context).apply {
-            inputType = type
-            filters = arrayOf<InputFilter>(InputFilter.LengthFilter(maxLength))
-            setText(value)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            filters = arrayOf<InputFilter>(InputFilter.LengthFilter(64))
+            setText(savedLink().host)
         }
-        builder.setTitle(title)
+        builder.setTitle("PC IP address")
             .setView(input)
             .setNegativeButton(android.R.string.cancel, null)
-            .setPositiveButton(android.R.string.ok) { _, _ -> done(input.text.toString().trim()) }
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val host = input.text.toString().trim()
+                if (host.isNotBlank()) applyLink(savedLink().copy(mode = LinkMode.WIFI, host = host, pcName = ""))
+            }
             .show()
     }
 
@@ -441,14 +540,10 @@ class MainActivity : Activity() {
 
     private fun setKeyboardOpen(open: Boolean) {
         keyboardOpen = open
-        if (open) mediaPanel.visibility = View.GONE
+        if (open) mediaPanel.visibility = View.GONE else typist.clear()
         keyPanel.visibility = if (open) View.VISIBLE else View.GONE
-        if (open) {
-            imeCatcher.showKeyboard()
-        } else {
-            typist.clear()
-            imeCatcher.hideKeyboard()
-        }
+        mouseButtons.visibility = if (open) View.GONE else View.VISIBLE
+        applyOrientation()
     }
 
     @Deprecated("Deprecated in Java")
@@ -460,6 +555,12 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         bridge.nudge()
+        if (airOn) airMouse.start()
+    }
+
+    override fun onPause() {
+        airMouse.stop()
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -526,7 +627,7 @@ private class TouchSurface(
         paint.textSize = 15f * density
         canvas.drawText("Not connected", width / 2f, height / 2f - 8f * density, paint)
         paint.textSize = 13f * density
-        canvas.drawText("Tap More to choose your PC", width / 2f, height / 2f + 16f * density, paint)
+        canvas.drawText("Tap More → Connect device", width / 2f, height / 2f + 16f * density, paint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -556,7 +657,7 @@ private class TouchSurface(
 
                 if (isQuickSecondTap) {
                     draggingLeft = true
-                    bridge.setLeftButton(true)
+                    bridge.setButton(BUTTON_LEFT, true)
                 } else {
                     val task = Runnable {
                         if (!moved && !multiTouch && !draggingLeft) {
@@ -575,7 +676,7 @@ private class TouchSurface(
                 cancelLongPressTask()
                 if (draggingLeft) {
                     draggingLeft = false
-                    bridge.setLeftButton(false)
+                    bridge.setButton(BUTTON_LEFT, false)
                 }
                 multiTouch = true
                 moved = true
@@ -654,7 +755,7 @@ private class TouchSurface(
                 cancelLongPressTask()
                 if (draggingLeft) {
                     draggingLeft = false
-                    bridge.setLeftButton(false)
+                    bridge.setButton(BUTTON_LEFT, false)
                     lastTapUpTime = 0L
                 } else if (event.actionMasked == MotionEvent.ACTION_UP) {
                     if (multiTouch && !twoFingerMoved) {
@@ -700,5 +801,45 @@ private class TouchSurface(
     private fun cancelLongPressTask() {
         longPressTask?.let(handler::removeCallbacks)
         longPressTask = null
+    }
+}
+
+/** The strip beside the pad: slide up or down to scroll. */
+private class ScrollStrip(context: Context, private val bridge: MouseBridge) : View(context) {
+    private val density = resources.displayMetrics.density
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+    private var lastY = 0f
+    private var rest = 0f
+    var scrollSign = 1
+
+    fun setColors(strip: Int, mark: Int) {
+        background = GradientDrawable().apply {
+            setColor(strip)
+            cornerRadius = 14 * density
+        }
+        paint.color = mark
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        paint.textSize = 14 * density
+        canvas.drawText("▲", width / 2f, 26 * density, paint)
+        canvas.drawText("▼", width / 2f, height - 14 * density, paint)
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) rest = 0f
+        if (event.actionMasked == MotionEvent.ACTION_MOVE) {
+            rest += (lastY - event.y) / (22 * density)
+            val steps = rest.toInt()
+            if (steps != 0) {
+                bridge.wheel(steps.coerceIn(-12, 12) * scrollSign)
+                rest -= steps
+            }
+        }
+        lastY = event.y
+        return true
     }
 }

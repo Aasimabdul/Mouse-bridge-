@@ -34,9 +34,15 @@ const BT_SERVICE: GUID = GUID::from_u128(0x6b1f8c2a_4d3e_4a57_9c1b_7e2a5d90b4f1)
 const WM_TRAY: u32 = WM_APP + 1;
 const MENU_WIFI: usize = 1;
 const MENU_EXIT: usize = 2;
+const MENU_FORGET: usize = 3;
 const STACK: usize = 64 * 1024;
+/// Wi-Fi log-in does elliptic-curve maths and may show a dialog.
+const PAIR_STACK: usize = 512 * 1024;
 const CREATE_NO_WINDOW_FLAG: u32 = 0x0800_0000;
 const REG_KEY: &str = "Software\\Bridge";
+const DEVICES_KEY: &str = "Software\\Bridge\\Devices";
+/// How long a "No" keeps further pairing requests quiet.
+const DENIED_QUIET: Duration = Duration::from_secs(30);
 
 type Kick = Box<dyn FnOnce() + Send>;
 
@@ -52,7 +58,8 @@ static ACTIVE: Mutex<Active> = Mutex::new(Active { id: 0, kick: None, held: 0, h
 static NEXT_ID: AtomicUsize = AtomicUsize::new(1);
 static PENDING_AUTH: AtomicUsize = AtomicUsize::new(0);
 static WIFI: AtomicBool = AtomicBool::new(false);
-static KEY: OnceLock<String> = OnceLock::new();
+static PAIRING: AtomicBool = AtomicBool::new(false);
+static DENIED: Mutex<Option<Instant>> = Mutex::new(None);
 static ADB_WAKE: OnceLock<Sender<()>> = OnceLock::new();
 static TASKBAR_CREATED: OnceLock<u32> = OnceLock::new();
 
@@ -259,7 +266,7 @@ fn disconnect_active() {
 #[derive(PartialEq)]
 enum Peer {
     Trusted,
-    NeedsPin,
+    NeedsPairing,
     Rejected,
 }
 
@@ -328,7 +335,7 @@ fn classify(peer: IpAddr) -> (Peer, String) {
     all.sort_by_key(|i| !i.2); // USB first
     for (ip, prefix, usb) in all {
         if in_subnet(u32::from(peer), ip, prefix) && (usb || WIFI.load(Ordering::Relaxed)) {
-            let kind = if usb { Peer::Trusted } else { Peer::NeedsPin };
+            let kind = if usb { Peer::Trusted } else { Peer::NeedsPairing };
             return (kind, std::net::Ipv4Addr::from(ip).to_string());
         }
     }
@@ -350,19 +357,33 @@ fn random<const N: usize>() -> Option<[u8; N]> {
 }
 
 /// Runs before the peer may replace the active phone or inject anything:
-/// only someone holding the key can produce a frame that decrypts.
+/// only a paired phone can produce a frame that decrypts.
 fn authenticate(mut stream: &TcpStream) -> Option<Secure<TcpStream>> {
     stream.set_read_timeout(Some(Duration::from_secs(3))).ok()?;
     let mut hello = [0u8; PACKET_SIZE];
-    let mut client = [0u8; 16];
+    let mut device = [0u8; 16];
     stream.read_exact(&mut hello).ok()?;
-    if hello[0] != PKT_AUTH || hello[1] != WIFI_VERSION {
+    if hello[0] != PKT_AUTH {
         return None;
     }
+    stream.read_exact(&mut device).ok()?;
+    if hello[1] == PAIR_VERSION {
+        offer_pairing(stream, &device);
+        return None; // the phone reconnects with its new secret
+    }
+    if hello[1] != WIFI_VERSION {
+        return None;
+    }
+    let mut client = [0u8; 16];
     stream.read_exact(&mut client).ok()?;
+    let Some(secret) = load_secret(&device) else {
+        let _ = stream.write_all(b"U"); // unknown phone: it should pair
+        return None;
+    };
     let server = random::<16>()?;
+    stream.write_all(b"P").ok()?;
     stream.write_all(&server).ok()?;
-    let mut secure = Secure::server(stream.try_clone().ok()?, KEY.get()?, &client, &server);
+    let mut secure = Secure::server(stream.try_clone().ok()?, &secret, &client, &server);
     let mut first = [0u8; PACKET_SIZE];
     secure.read_exact(&mut first).ok()?;
     secure.write_all(&[AUTH_OK]).ok()?;
@@ -370,8 +391,48 @@ fn authenticate(mut stream: &TcpStream) -> Option<Secure<TcpStream>> {
     Some(secure)
 }
 
+/// Asks the person at this PC whether the phone may control it.
+fn offer_pairing(mut stream: &TcpStream, device: &[u8; 16]) {
+    let mut public = [0u8; PUBLIC_LEN];
+    let mut length = [0u8; 1];
+    if stream.read_exact(&mut public).is_err() || stream.read_exact(&mut length).is_err() {
+        return;
+    }
+    let mut name = vec![0u8; usize::from(length[0].min(64))];
+    if stream.read_exact(&mut name).is_err() {
+        return;
+    }
+    let Some(pairing) = pair(&public, device, random::<32>) else { return };
+    let quiet = DENIED.lock().unwrap().is_some_and(|at| at.elapsed() < DENIED_QUIET);
+    // One question at a time, so nobody can bury the screen in dialogs.
+    if quiet || PAIRING.swap(true, Ordering::SeqCst) {
+        let _ = stream.write_all(b"X");
+        return;
+    }
+    let name: String = String::from_utf8_lossy(&name).chars().filter(|c| !c.is_control()).collect();
+    let text = wide(&format!(
+        "Allow \"{name}\" to control this PC's mouse and keyboard?\n\nClick Yes only if you just tapped this PC on your phone."
+    ));
+    // "No" is the default button, so a stray Enter does not let anyone in.
+    let style = MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND;
+    let yes = unsafe { MessageBoxW(null_mut(), text.as_ptr(), wide("Bridge").as_ptr(), style) } == IDYES;
+    if yes && WIFI.load(Ordering::Relaxed) {
+        save_secret(device, &pairing.secret);
+        let _ = stream.write_all(b"Y");
+        let _ = stream.write_all(&pairing.public);
+    } else {
+        *DENIED.lock().unwrap() = Some(Instant::now());
+        let _ = stream.write_all(b"X");
+    }
+    PAIRING.store(false, Ordering::SeqCst);
+}
+
 fn spawn(work: impl FnOnce() + Send + 'static) {
-    let _ = thread::Builder::new().stack_size(STACK).spawn(work);
+    spawn_sized(STACK, work);
+}
+
+fn spawn_sized(stack: usize, work: impl FnOnce() + Send + 'static) {
+    let _ = thread::Builder::new().stack_size(stack).spawn(work);
 }
 
 fn tcp_server(listener: TcpListener) {
@@ -379,12 +440,12 @@ fn tcp_server(listener: TcpListener) {
         let Ok(SocketAddr::V4(peer)) = stream.peer_addr() else { continue };
         match classify(IpAddr::V4(*peer.ip())).0 {
             Peer::Trusted => spawn(move || serve_tcp(stream)),
-            Peer::NeedsPin => {
+            Peer::NeedsPairing => {
                 if PENDING_AUTH.fetch_add(1, Ordering::SeqCst) >= 4 {
                     PENDING_AUTH.fetch_sub(1, Ordering::SeqCst);
                     continue;
                 }
-                spawn(move || {
+                spawn_sized(PAIR_STACK, move || {
                     let secure = authenticate(&stream);
                     PENDING_AUTH.fetch_sub(1, Ordering::SeqCst);
                     let _ = stream.set_nodelay(true);
@@ -567,48 +628,45 @@ fn reg_set(name: &str, value: u32) {
     }
 }
 
-fn reg_get_text(name: &str) -> Option<String> {
-    let (key, name) = (wide(REG_KEY), wide(name));
-    let mut buf = [0u16; 64];
-    let mut size = size_of::<[u16; 64]>() as u32;
+fn device_value(device: &[u8; 16]) -> Vec<u16> {
+    wide(&device.iter().map(|b| format!("{b:02x}")).collect::<String>())
+}
+
+fn load_secret(device: &[u8; 16]) -> Option<[u8; SECRET_LEN]> {
+    let (key, name) = (wide(DEVICES_KEY), device_value(device));
+    let mut secret = [0u8; SECRET_LEN];
+    let mut size = SECRET_LEN as u32;
     let status = unsafe {
-        RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_SZ, null_mut(),
-            buf.as_mut_ptr() as *mut _, &mut size)
+        RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_BINARY, null_mut(),
+            secret.as_mut_ptr() as *mut _, &mut size)
     };
-    (status == 0).then(|| String::from_utf16_lossy(&buf[..(size as usize / 2).saturating_sub(1)]))
+    (status == 0 && size as usize == SECRET_LEN).then_some(secret)
 }
 
-fn reg_set_text(name: &str, value: &str) {
-    let (key, name, value) = (wide(REG_KEY), wide(name), wide(value));
+fn save_secret(device: &[u8; 16], secret: &[u8; SECRET_LEN]) {
+    let (key, name) = (wide(DEVICES_KEY), device_value(device));
     unsafe {
-        RegSetKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), REG_SZ,
-            value.as_ptr() as *const _, (value.len() * 2) as u32);
+        RegSetKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), REG_BINARY,
+            secret.as_ptr() as *const _, SECRET_LEN as u32);
     }
 }
 
+fn forget_phones() {
+    unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, wide(DEVICES_KEY).as_ptr()) };
+    disconnect_active();
+}
+
+/// Wi-Fi is on unless it was switched off from the tray; pairing guards it.
 fn load_settings() {
-    let key = reg_get_text("Key").filter(|k| k.len() == KEY_LEN).or_else(|| {
-        let key = key_from_random(random::<10>()?);
-        reg_set_text("Key", &key);
-        Some(key)
-    });
-    // Without secure randomness there is no key, and Wi-Fi stays off.
-    if let Some(key) = key {
-        let _ = KEY.set(key);
-        WIFI.store(reg_get("WiFi") == Some(1), Ordering::Relaxed);
-    }
+    WIFI.store(reg_get("WiFi") != Some(0), Ordering::Relaxed);
 }
 
 fn set_wifi(on: bool) {
-    WIFI.store(on && KEY.get().is_some(), Ordering::Relaxed);
+    WIFI.store(on, Ordering::Relaxed);
     reg_set("WiFi", on.into());
     if !on {
         disconnect_active();
     }
-}
-
-fn key_text() -> String {
-    KEY.get().map(|k| display_key(k)).unwrap_or_default()
 }
 
 // ---------- tray ----------
@@ -635,14 +693,12 @@ unsafe fn menu(window: HWND) {
     let wifi = WIFI.load(Ordering::Relaxed);
     let title = wide(&format!("Bridge on {}", pc_name()));
     let allow = wide("Allow Wi-Fi");
-    let pin = wide(&format!("Wi-Fi key: {}", key_text()));
+    let forget = wide("Forget paired phones");
     let exit = wide("Exit");
     AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, title.as_ptr());
     AppendMenuW(menu, MF_SEPARATOR, 0, null());
     AppendMenuW(menu, MF_STRING | if wifi { MF_CHECKED } else { 0 }, MENU_WIFI, allow.as_ptr());
-    if wifi {
-        AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, pin.as_ptr());
-    }
+    AppendMenuW(menu, MF_STRING, MENU_FORGET, forget.as_ptr());
     AppendMenuW(menu, MF_SEPARATOR, 0, null());
     AppendMenuW(menu, MF_STRING, MENU_EXIT, exit.as_ptr());
 
@@ -653,6 +709,7 @@ unsafe fn menu(window: HWND) {
     DestroyMenu(menu);
     match choice as usize {
         MENU_WIFI => set_wifi(!wifi),
+        MENU_FORGET => forget_phones(),
         MENU_EXIT => PostQuitMessage(0),
         _ => {}
     }
@@ -702,14 +759,7 @@ pub fn run() {
             return;
         }
         if has("--wifi-on") {
-            load_settings();
-            set_wifi(true);
-            let text = wide(&format!(
-                "Wi-Fi is allowed.\n\nPC name: {}\nWi-Fi key: {}\n\nEnter this key in the Bridge app once. You can see it again from the tray icon.",
-                pc_name(),
-                key_text()
-            ));
-            MessageBoxW(null_mut(), text.as_ptr(), wide("Bridge").as_ptr(), MB_OK | MB_ICONINFORMATION);
+            reg_set("WiFi", 1);
             return;
         }
 

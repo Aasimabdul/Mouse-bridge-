@@ -16,16 +16,17 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -W -n com.simbuild.mousebridge/.MainActivity
 sleep 8
 shot touchpad-dark
+tap "Left"
 
 tap "More"
 shot more
-tap "Keyboard"
-shot keyboard
-adb shell dumpsys input_method | grep -q "mInputShown=true"   # phone keyboard is up
-adb shell input text hello
+tap "Windows keyboard"
 sleep 3
+shot keyboard
+tap "h"
 tap "More"
 tap "Hide keyboard"
+sleep 3
 
 tap "More"
 tap "Media"
@@ -42,22 +43,20 @@ tap "Connection info"
 shot connection-info
 tap "OK"
 tap "More"
-tap "Choose PC"
+tap "Connect device"
+sleep 3
 shot choose-connection
 
-# Real encrypted Wi-Fi session: 10.0.2.2 is the host as seen from the emulator.
-tap "Wi-Fi"
-sleep 3
+# Real pairing and encrypted Wi-Fi session: 10.0.2.2 is the host as seen from the emulator.
 tap "Enter IP"
 adb shell input text 10.0.2.2
 tap "OK"
-adb shell input text DEM0123456789ABC
-tap "OK"
-sleep 5
+sleep 8
 shot wifi-connected
-adb shell dumpsys window windows > /dev/null
 
 cat packets.log
+grep -q '^phone-paired' packets.log
 grep -q '^wifi-session-authenticated' packets.log
+grep -q '^0201' packets.log         # left button held down
 grep -q '^0500ad0000' packets.log   # mute key reached the PC
-grep -q '^0600680000' packets.log   # typed "h" reached the PC
+grep -q '^0500480000' packets.log   # the H key reached the PC

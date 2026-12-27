@@ -4,8 +4,17 @@ import java.io.DataInputStream
 import java.io.EOFException
 import java.io.InputStream
 import java.io.OutputStream
+import java.math.BigInteger
 import java.nio.ByteBuffer
+import java.security.KeyFactory
+import java.security.KeyPairGenerator
+import java.security.MessageDigest
+import java.security.interfaces.ECPublicKey
+import java.security.spec.ECGenParameterSpec
+import java.security.spec.ECPoint
+import java.security.spec.ECPublicKeySpec
 import javax.crypto.Cipher
+import javax.crypto.KeyAgreement
 import javax.crypto.Mac
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -16,7 +25,7 @@ private const val MAX_FRAME = 4096
 internal class SecureChannel(
     rawInput: InputStream,
     rawOutput: OutputStream,
-    key: String,
+    key: ByteArray,
     clientNonce: ByteArray,
     serverNonce: ByteArray
 ) {
@@ -85,9 +94,9 @@ internal class SecureChannel(
     private fun nonce(counter: Long) =
         GCMParameterSpec(128, ByteBuffer.allocate(12).putInt(0).putLong(counter).array())
 
-    private fun derive(key: String, label: String, client: ByteArray, server: ByteArray): SecretKeySpec {
+    private fun derive(key: ByteArray, label: String, client: ByteArray, server: ByteArray): SecretKeySpec {
         val mac = Mac.getInstance("HmacSHA256")
-        mac.init(SecretKeySpec(key.toByteArray(Charsets.US_ASCII), "HmacSHA256"))
+        mac.init(SecretKeySpec(key, "HmacSHA256"))
         mac.update(label.toByteArray(Charsets.US_ASCII))
         mac.update(client)
         mac.update(server)
@@ -95,7 +104,40 @@ internal class SecureChannel(
     }
 }
 
-/** Upper-cases a typed key, drops dashes and fixes look-alike letters. */
-internal fun normalizeKey(typed: String): String =
-    typed.uppercase().filter { it.isLetterOrDigit() }
-        .replace('O', '0').replace('I', '1').replace('L', '1')
+/** An uncompressed P-256 point. */
+internal const val PUBLIC_LENGTH = 65
+
+/** The phone's half of an ECDH pairing: no password to type, nothing secret on the wire. */
+internal class PhonePairing {
+    private val pair = KeyPairGenerator.getInstance("EC")
+        .apply { initialize(ECGenParameterSpec("secp256r1")) }
+        .generateKeyPair()
+
+    val public: ByteArray = (pair.public as ECPublicKey).w.let { point ->
+        byteArrayOf(4) + fixed(point.affineX) + fixed(point.affineY)
+    }
+
+    fun secret(pc: ByteArray, deviceId: ByteArray): ByteArray {
+        val point = ECPoint(BigInteger(1, pc.copyOfRange(1, 33)), BigInteger(1, pc.copyOfRange(33, 65)))
+        val params = (pair.public as ECPublicKey).params
+        val other = KeyFactory.getInstance("EC").generatePublic(ECPublicKeySpec(point, params))
+        val shared = KeyAgreement.getInstance("ECDH").run {
+            init(pair.private)
+            doPhase(other, true)
+            generateSecret()
+        }
+        return MessageDigest.getInstance("SHA-256").run {
+            update("bridge pair".toByteArray(Charsets.US_ASCII))
+            update(shared)
+            digest(deviceId)
+        }
+    }
+
+    private fun fixed(value: BigInteger): ByteArray {
+        val raw = value.toByteArray() // may carry a sign byte, or be short
+        val out = ByteArray(32)
+        val n = minOf(raw.size, 32)
+        raw.copyInto(out, 32 - n, raw.size - n)
+        return out
+    }
+}

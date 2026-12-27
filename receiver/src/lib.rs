@@ -5,17 +5,20 @@ use std::io::{self, Read, Write};
 use aes_gcm::aead::{Aead, KeyInit};
 use aes_gcm::Aes256Gcm;
 use hmac::{Hmac, Mac};
-use sha2::Sha256;
+use p256::elliptic_curve::sec1::ToEncodedPoint;
+use sha2::{Digest, Sha256};
 
 pub const TCP_PORT: u16 = 5000;
 pub const UDP_PORT: u16 = 5001;
 pub const PACKET_SIZE: usize = 7;
-pub const KEY_LEN: usize = 16;
-pub const WIFI_VERSION: u8 = 2;
+/// Byte 1 of the first Wi-Fi packet: a session from a paired phone, or a request to pair.
+pub const WIFI_VERSION: u8 = 3;
+pub const PAIR_VERSION: u8 = 4;
+pub const SECRET_LEN: usize = 32;
+/// An uncompressed P-256 point.
+pub const PUBLIC_LEN: usize = 65;
 /// Largest plaintext in one encrypted Wi-Fi frame.
 pub const MAX_FRAME: usize = 4096;
-/// Crockford base32: no I, L, O or U, so a key is easy to read and type.
-const KEY_ALPHABET: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
 pub const DISCOVER_REQUEST: &[u8] = b"MOUSEBRIDGE_DISCOVER";
 pub const AUTH_OK: u8 = b'K';
 pub const NAME_REPLY: u8 = b'N';
@@ -52,19 +55,26 @@ pub fn decode(raw: &[u8; PACKET_SIZE]) -> Packet {
     }
 }
 
-/// An 80-bit Wi-Fi key from ten random bytes, as sixteen characters.
-pub fn key_from_random(random: [u8; 10]) -> String {
-    let bits = random.iter().fold(0u128, |acc, &b| (acc << 8) | b as u128);
-    (0..KEY_LEN).rev().map(|i| KEY_ALPHABET[((bits >> (i * 5)) & 31) as usize] as char).collect()
+pub struct Pairing {
+    pub public: [u8; PUBLIC_LEN],
+    pub secret: [u8; SECRET_LEN],
 }
 
-/// `XXXX-XXXX-XXXX-XXXX`
-pub fn display_key(key: &str) -> String {
-    key.as_bytes().chunks(4).map(|c| String::from_utf8_lossy(c)).collect::<Vec<_>>().join("-")
+/// The PC's half of an ECDH pairing. `None` if the phone's key is not a point on the curve.
+pub fn pair(phone: &[u8], device: &[u8; 16], mut random: impl FnMut() -> Option<[u8; 32]>) -> Option<Pairing> {
+    let phone = p256::PublicKey::from_sec1_bytes(phone).ok()?;
+    // Almost every 32-byte string is a valid private key; try again for the rest.
+    let private = (0..8).find_map(|_| p256::SecretKey::from_slice(&random()?).ok())?;
+    let shared = p256::ecdh::diffie_hellman(private.to_nonzero_scalar(), phone.as_affine());
+    let shared: &[u8] = shared.raw_secret_bytes();
+    Some(Pairing {
+        public: private.public_key().to_encoded_point(false).as_bytes().try_into().ok()?,
+        secret: Sha256::new().chain_update(b"bridge pair").chain_update(shared).chain_update(device).finalize().into(),
+    })
 }
 
-fn session_cipher(key: &str, label: &[u8], client: &[u8; 16], server: &[u8; 16]) -> Aes256Gcm {
-    let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(key.as_bytes()).expect("any key length");
+fn session_cipher(key: &[u8], label: &[u8], client: &[u8; 16], server: &[u8; 16]) -> Aes256Gcm {
+    let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(key).expect("any key length");
     mac.update(label);
     mac.update(client);
     mac.update(server);
@@ -90,7 +100,7 @@ pub struct Secure<S> {
 
 impl<S: Read + Write> Secure<S> {
     /// The receiver's side of a session; both nonces must be fresh per connection.
-    pub fn server(inner: S, key: &str, client: &[u8; 16], server: &[u8; 16]) -> Self {
+    pub fn server(inner: S, key: &[u8], client: &[u8; 16], server: &[u8; 16]) -> Self {
         Secure {
             inner,
             seal: session_cipher(key, b"bridge s2c", client, server),
@@ -199,16 +209,23 @@ mod tests {
         let frame: Vec<u8> = vec![0, 21, 104, 158, 154, 170, 123, 80, 186, 67, 8, 156, 173, 228, 78, 63, 235, 174, 253, 140, 252, 61, 177];
         let session = |key| Secure::server(io::Cursor::new(frame.clone()), key, &[1; 16], &[2; 16]);
         let mut out = [0u8; 5];
-        session("DEMO123456789ABC").read_exact(&mut out).unwrap();
+        session(b"DEMO123456789ABC").read_exact(&mut out).unwrap();
         assert_eq!(&out, b"hello");
-        assert!(session("DEMO123456789ABD").read_exact(&mut out).is_err());
+        assert!(session(b"DEMO123456789ABD").read_exact(&mut out).is_err());
     }
 
     #[test]
-    fn keys_are_readable() {
-        assert_eq!(key_from_random([0; 10]), "0000000000000000");
-        assert_eq!(key_from_random([255; 10]), "ZZZZZZZZZZZZZZZZ");
-        assert_eq!(display_key("ABCDEFGH12345678"), "ABCD-EFGH-1234-5678");
+    fn pairs_and_rejects_bad_keys() {
+        let phone = p256::SecretKey::from_slice(&[7; 32]).unwrap();
+        let point = phone.public_key().to_encoded_point(false);
+        let made = pair(point.as_bytes(), &[9; 16], || Some([5; 32])).unwrap();
+        let pc = p256::PublicKey::from_sec1_bytes(&made.public).unwrap();
+        let shared = p256::ecdh::diffie_hellman(phone.to_nonzero_scalar(), pc.as_affine());
+        let secret: [u8; 32] = Sha256::new()
+            .chain_update(b"bridge pair").chain_update(shared.raw_secret_bytes()).chain_update([9; 16])
+            .finalize().into();
+        assert_eq!(made.secret, secret);
+        assert!(pair(&[4; 65], &[9; 16], || Some([5; 32])).is_none());
     }
 
     #[test]

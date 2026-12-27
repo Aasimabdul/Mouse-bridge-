@@ -3,6 +3,7 @@ package com.simbuild.mousebridge
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothManager
 import android.content.Context
+import android.os.Build
 import java.io.BufferedOutputStream
 import java.io.Closeable
 import java.io.DataInputStream
@@ -32,19 +33,20 @@ private const val PKT_BUTTONS = 2
 private const val PKT_WHEEL = 3
 private const val PKT_HWHEEL = 4
 private const val PKT_KEY = 5
-private const val PKT_CHAR = 6
 private const val PKT_AUTH = 7
 private const val PKT_HELLO = 8
 private const val AUTH_OK = 'K'.code
 private const val NAME_REPLY = 'N'.code
 private const val PKT_CLIP = 9
 private const val PKT_CLIP_END = 10
-private const val WIFI_VERSION = 2
-private const val KEY_LENGTH = 16
+private const val WIFI_VERSION = 3
+private const val PAIR_VERSION = 4
+private const val PAIRED = 'P'.code
+private const val PAIR_YES = 'Y'.code
+private const val PAIR_ANSWER_TIMEOUT_MS = 60_000
 internal const val MAX_CLIPBOARD = 20_000
 private const val MAX_QUEUED_EVENTS = 2048
 
-private const val BUTTON_LEFT = 1
 private const val DISCOVER_REQ = "MOUSEBRIDGE_DISCOVER"
 private const val DISCOVER_PREFIX = "MOUSEBRIDGE_HERE:"
 private const val DISCOVER_PORT_FIELD = "5000"
@@ -58,7 +60,6 @@ internal enum class LinkMode(val label: String) { USB("USB"), WIFI("Wi-Fi"), BLU
 internal data class LinkConfig(
     val mode: LinkMode = LinkMode.USB,
     val host: String = "",
-    val key: String = "",
     val btAddress: String = "",
     val pcName: String = ""
 )
@@ -93,7 +94,8 @@ internal class MouseBridge(
     private val context: Context,
     private val onConnectionChanged: (Boolean) -> Unit,
     private val onPcName: (String) -> Unit,
-    private val onProblem: (String) -> Unit
+    private val onProblem: (String) -> Unit,
+    private val onNotice: (String) -> Unit
 ) : Closeable, KeySink {
     private val running = AtomicBoolean(false)
     private val wakeupLock = Object()
@@ -112,6 +114,7 @@ internal class MouseBridge(
     private var pendingHWheel = 0
     private val pendingEvents = ArrayDeque<ScheduledEvent>()
     private var heldButtons = 0
+    private val pairs = PairStore(context)
 
     private var connectionThread: Thread? = null
     private var senderThread: Thread? = null
@@ -171,8 +174,6 @@ internal class MouseBridge(
 
     override fun key(vk: Int, modifiers: Int) = queueKeyboard(PKT_KEY, vk, modifiers)
 
-    override fun char(codeUnit: Char) = queueKeyboard(PKT_CHAR, codeUnit.code, 0)
-
     private fun queueKeyboard(type: Int, code: Int, modifiers: Int) {
         // Never buffer typing while disconnected: it must not replay later into another window.
         if (!connected) return
@@ -204,10 +205,10 @@ internal class MouseBridge(
         return true
     }
 
-    fun setLeftButton(pressed: Boolean) {
+    fun setButton(button: Int, pressed: Boolean) {
         val now = System.currentTimeMillis()
         synchronized(sendLock) {
-            heldButtons = if (pressed) heldButtons or BUTTON_LEFT else heldButtons and BUTTON_LEFT.inv()
+            heldButtons = if (pressed) heldButtons or button else heldButtons and button.inv()
             pendingEvents.addLast(ScheduledEvent(PKT_BUTTONS, heldButtons, now))
             sendLock.notifyAll()
         }
@@ -328,7 +329,7 @@ internal class MouseBridge(
     }
 
     private fun openWifi(target: LinkConfig): Link? {
-        if (target.key.length != KEY_LENGTH) return null
+        var name = target.pcName
         val host = if (target.host.isNotBlank()) {
             InetAddress.getByName(target.host)
         } else {
@@ -336,8 +337,11 @@ internal class MouseBridge(
             val pc = found.firstOrNull { it.name == target.pcName }
                 ?: found.firstOrNull().takeIf { target.pcName.isBlank() }
                 ?: return null
+            name = pc.name
             InetAddress.getByName(pc.address)
         }
+        val id = name.ifBlank { target.host }
+        val secret = pairs.secret(id) ?: return pair(target, host, id)
         val s = Socket()
         connecting = s
         return try {
@@ -346,27 +350,74 @@ internal class MouseBridge(
             s.connect(InetSocketAddress(host, TCP_PORT), 1500)
             s.soTimeout = 3000
             val client = ByteArray(16).also { SecureRandom().nextBytes(it) }
-            val hello = ByteArray(PACKET_SIZE)
-            hello[0] = PKT_AUTH.toByte()
-            hello[1] = WIFI_VERSION.toByte()
-            s.getOutputStream().write(hello + client)
+            s.getOutputStream().write(header(WIFI_VERSION) + pairs.deviceId() + client)
+            val data = DataInputStream(s.getInputStream())
+            if (data.readByte().toInt() != PAIRED) {
+                // The PC no longer knows this phone.
+                closeQuietly(s)
+                return pair(target, host, id)
+            }
             val server = ByteArray(16)
-            DataInputStream(s.getInputStream()).readFully(server)
-            val secure = SecureChannel(s.getInputStream(), s.getOutputStream(), target.key, client, server)
-            secure.output.write(ByteArray(PACKET_SIZE)) // proves we hold the key
+            data.readFully(server)
+            val secure = SecureChannel(s.getInputStream(), s.getOutputStream(), secret, client, server)
+            secure.output.write(ByteArray(PACKET_SIZE)) // proves we hold the secret
             if (secure.input.read() != AUTH_OK) throw EOFException()
             s.soTimeout = 0 // a timeout in the middle of a frame would corrupt the stream
             Link(secure.input, secure.output, s)
         } catch (_: EOFException) {
-            // The PC hung up on us: wrong key or an older receiver. Stop retrying.
+            // The PC hung up on us, so it is running an older receiver. Stop retrying.
             rejected = target
-            onProblem("PC refused the connection. Check the Wi-Fi key and that both apps are up to date.")
+            onProblem("PC refused the connection. Update Bridge on the PC (run install.bat again).")
             closeQuietly(s)
             null
         } catch (_: Exception) {
             closeQuietly(s)
             null
         }
+    }
+
+    private fun header(version: Int) = ByteArray(PACKET_SIZE).also {
+        it[0] = PKT_AUTH.toByte()
+        it[1] = version.toByte()
+    }
+
+    /** Asks the person at the PC to allow this phone. Returns null; the next attempt logs in. */
+    private fun pair(target: LinkConfig, host: InetAddress, id: String): Link? {
+        val s = Socket()
+        connecting = s
+        var asked = false
+        try {
+            s.connect(InetSocketAddress(host, TCP_PORT), 1500)
+            s.soTimeout = PAIR_ANSWER_TIMEOUT_MS
+            val pairing = PhonePairing()
+            val name = Build.MODEL.take(30).toByteArray(Charsets.UTF_8)
+            s.getOutputStream().write(
+                header(PAIR_VERSION) + pairs.deviceId() + pairing.public + byteArrayOf(name.size.toByte()) + name
+            )
+            asked = true
+            // The code follows from the PC's reply, so it can only be shown afterwards.
+            onNotice("On your PC, click Yes to allow this phone.")
+            val data = DataInputStream(s.getInputStream())
+            if (data.readByte().toInt() != PAIR_YES) {
+                rejected = target
+                onProblem("The PC said no. Choose it again to retry.")
+                return null
+            }
+            val pc = ByteArray(PUBLIC_LENGTH)
+            data.readFully(pc)
+            pairs.save(id, pairing.secret(pc, pairs.deviceId()))
+            onNotice("Paired.")
+            nudge()
+        } catch (_: Exception) {
+            // Do not keep popping up questions on the PC.
+            if (asked && !s.isClosed) {
+                rejected = target
+                onProblem("No answer from the PC. Update Bridge on the PC, then choose it again.")
+            }
+        } finally {
+            closeQuietly(s)
+        }
+        return null
     }
 
     @SuppressLint("MissingPermission")

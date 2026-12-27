@@ -3,17 +3,9 @@ package com.simbuild.mousebridge
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
-import android.text.InputType
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
-import android.view.KeyEvent
 import android.view.MotionEvent
-import android.view.View
-import android.view.inputmethod.BaseInputConnection
-import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputConnection
-import android.view.inputmethod.InputMethodManager
-import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -39,6 +31,10 @@ private const val VK_DOWN = 0x28
 private const val VK_DELETE = 0x2E
 private const val VK_LWIN = 0x5B
 private const val VK_F1 = 0x70
+private const val VK_CAPITAL = 0x14
+private const val VK_SNAPSHOT = 0x2C
+private const val VK_INSERT = 0x2D
+private const val VK_APPS = 0x5D
 private const val VK_MUTE = 0xAD
 private const val VK_VOLUME_DOWN = 0xAE
 private const val VK_VOLUME_UP = 0xAF
@@ -48,12 +44,10 @@ private const val VK_MEDIA_PLAY = 0xB3
 
 private const val REPEAT_DELAY_MS = 400L
 private const val REPEAT_INTERVAL_MS = 60L
-private const val MAX_DELETE = 256
 
 /** Where key presses go; implemented by the USB transport. */
 internal interface KeySink {
     fun key(vk: Int, modifiers: Int)
-    fun char(codeUnit: Char)
 }
 
 /**
@@ -63,6 +57,8 @@ internal interface KeySink {
 internal class Typist(private val sink: KeySink) {
     private var modifiers = 0
     var onModifiersChanged: (Int) -> Unit = {}
+
+    fun isHeld(modifier: Int) = modifiers and modifier != 0
 
     fun toggle(modifier: Int) {
         modifiers = modifiers xor modifier
@@ -79,184 +75,19 @@ internal class Typist(private val sink: KeySink) {
         sink.key(vk, modifiers or extraModifiers)
         clear()
     }
-
-    fun text(value: CharSequence) {
-        for (c in value) {
-            when {
-                c == '\n' -> key(VK_RETURN)
-                c == '\t' -> key(VK_TAB)
-                modifiers != 0 && shortcutKey(c) != 0 -> key(shortcutKey(c))
-                else -> {
-                    sink.char(c)
-                    clear()
-                }
-            }
-        }
-    }
-
-    fun backspace(count: Int) = repeat(count.coerceIn(0, MAX_DELETE)) { key(VK_BACK) }
-
-    fun forwardDelete(count: Int) = repeat(count.coerceIn(0, MAX_DELETE)) { key(VK_DELETE) }
-
-    /** Handles key events from soft keyboards and attached hardware keyboards. */
-    fun keyEvent(event: KeyEvent): Boolean {
-        val vk = when (event.keyCode) {
-            KeyEvent.KEYCODE_DEL -> VK_BACK
-            KeyEvent.KEYCODE_FORWARD_DEL -> VK_DELETE
-            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> VK_RETURN
-            KeyEvent.KEYCODE_TAB -> VK_TAB
-            KeyEvent.KEYCODE_ESCAPE -> VK_ESCAPE
-            KeyEvent.KEYCODE_DPAD_LEFT -> VK_LEFT
-            KeyEvent.KEYCODE_DPAD_UP -> VK_UP
-            KeyEvent.KEYCODE_DPAD_RIGHT -> VK_RIGHT
-            KeyEvent.KEYCODE_DPAD_DOWN -> VK_DOWN
-            KeyEvent.KEYCODE_MOVE_HOME -> VK_HOME
-            KeyEvent.KEYCODE_MOVE_END -> VK_END
-            KeyEvent.KEYCODE_PAGE_UP -> VK_PRIOR
-            KeyEvent.KEYCODE_PAGE_DOWN -> VK_NEXT
-            else -> 0
-        }
-        var held = 0
-        if (event.isCtrlPressed) held = held or MOD_CTRL
-        if (event.isAltPressed) held = held or MOD_ALT
-        if (event.isMetaPressed) held = held or MOD_WIN
-        if (vk != 0) {
-            key(vk, held or if (event.isShiftPressed) MOD_SHIFT else 0)
-            return true
-        }
-        if (held != 0) {
-            val base = shortcutKey(event.getUnicodeChar(0).toChar())
-            if (base == 0) return false
-            key(base, held or if (event.isShiftPressed) MOD_SHIFT else 0)
-            return true
-        }
-        val code = event.unicodeChar
-        if (code == 0 || code and android.view.KeyCharacterMap.COMBINING_ACCENT != 0) return false
-        text(String(Character.toChars(code)))
-        return true
-    }
-
-    private fun shortcutKey(c: Char): Int = when (c) {
-        in 'a'..'z' -> c.code - 32
-        in 'A'..'Z', in '0'..'9' -> c.code
-        ' ' -> VK_SPACE
-        else -> 0
-    }
 }
 
-/** Invisible focus target that receives what the phone's own keyboard types. */
-internal class ImeCatcher(context: Context, private val typist: Typist) : View(context) {
-    init {
-        isFocusable = true
-        isFocusableInTouchMode = true
-    }
-
-    private var wanted = false
-
-    fun showKeyboard() {
-        wanted = true
-        requestFocus()
-        // A closing menu still owns the window focus; if so, wait for it to come back.
-        if (hasWindowFocus()) openIme()
-    }
-
-    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
-        super.onWindowFocusChanged(hasWindowFocus)
-        if (hasWindowFocus && wanted) openIme()
-    }
-
-    private fun openIme() {
-        post {
-            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            imm.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
-        }
-    }
-
-    fun hideKeyboard() {
-        wanted = false
-        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        imm.hideSoftInputFromWindow(windowToken, 0)
-        clearFocus()
-    }
-
-    override fun onCheckIsTextEditor(): Boolean = true
-
-    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean =
-        typist.keyEvent(event) || super.onKeyDown(keyCode, event)
-
-    override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection {
-        // "Visible password" turns off autocorrect and prediction on most keyboards.
-        outAttrs.inputType = InputType.TYPE_CLASS_TEXT or
-            InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or
-            InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-        outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or
-            EditorInfo.IME_FLAG_NO_FULLSCREEN or
-            EditorInfo.IME_ACTION_NONE
-
-        return object : BaseInputConnection(this, false) {
-            private var composing = ""
-
-            private fun replaceComposing(value: String) {
-                val (erase, add) = TextDiff.between(composing, value)
-                typist.backspace(erase)
-                typist.text(add)
-            }
-
-            override fun setComposingText(text: CharSequence, newCursorPosition: Int): Boolean {
-                val value = text.toString()
-                replaceComposing(value)
-                composing = value
-                return true
-            }
-
-            override fun commitText(text: CharSequence, newCursorPosition: Int): Boolean {
-                replaceComposing(text.toString())
-                composing = ""
-                return true
-            }
-
-            override fun finishComposingText(): Boolean {
-                composing = ""
-                return true
-            }
-
-            override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
-                composing = ""
-                typist.backspace(beforeLength)
-                typist.forwardDelete(afterLength)
-                return true
-            }
-
-            override fun deleteSurroundingTextInCodePoints(beforeLength: Int, afterLength: Int): Boolean =
-                deleteSurroundingText(beforeLength, afterLength)
-
-            override fun sendKeyEvent(event: KeyEvent): Boolean {
-                if (event.action == KeyEvent.ACTION_DOWN) {
-                    composing = ""
-                    typist.keyEvent(event)
-                }
-                return true
-            }
-
-            override fun performEditorAction(actionCode: Int): Boolean {
-                composing = ""
-                typist.key(VK_RETURN)
-                return true
-            }
-        }
-    }
-}
-
-/** PC keys that a phone keyboard does not have. */
+/** The on-screen Windows keyboard, or the media and slide keys. */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility", "SetTextI18n")
 internal class KeyPanel(
     context: Context,
     private val typist: Typist,
-    media: Boolean = false
+    private val media: Boolean = false
 ) : LinearLayout(context) {
     private val density = resources.displayMetrics.density
     private val keys = ArrayList<TextView>()
     private val modifierKeys = HashMap<Int, TextView>()
+    private val faces = HashMap<TextView, Pair<String, String>>()
     private var ink = 0
     private var keyColor = 0
 
@@ -287,55 +118,59 @@ internal class KeyPanel(
         )
     }
 
+    /** A full Windows keyboard. Keys are virtual-key codes, so the PC's own layout applies. */
     private fun buildPcKeys() {
-        val pad = dp(3)
-        val shortcuts = LinearLayout(context)
-        fun shortcut(label: String, vk: Int, modifiers: Int) {
-            shortcuts.addView(
-                keyView(label) { typist.key(vk, modifiers) },
-                LayoutParams(dp(68), dp(40)).apply { setMargins(pad, pad, pad, pad) }
-            )
-        }
-        shortcut("Copy", 'C'.code, MOD_CTRL)
-        shortcut("Paste", 'V'.code, MOD_CTRL)
-        shortcut("Cut", 'X'.code, MOD_CTRL)
-        shortcut("Undo", 'Z'.code, MOD_CTRL)
-        shortcut("Redo", 'Y'.code, MOD_CTRL)
-        shortcut("All", 'A'.code, MOD_CTRL)
-        shortcut("Save", 'S'.code, MOD_CTRL)
-        shortcut("Alt+Tab", VK_TAB, MOD_ALT)
-        shortcut("Desktop", 'D'.code, MOD_WIN)
-        shortcut("Lock", 'L'.code, MOD_WIN)
-        for (n in 1..12) shortcut("F$n", VK_F1 + n - 1, 0)
-        addView(HorizontalScrollView(context).apply {
-            isHorizontalScrollBarEnabled = false
-            addView(shortcuts)
-        })
+        fun key(label: String, vk: Int, weight: Float = 1f, shifted: String? = null, repeats: Boolean = true) =
+            keyView(label, repeats) { typist.key(vk) }.also {
+                it.tag = weight
+                if (shifted != null) faces[it] = label to shifted
+            }
 
+        fun letters(text: String) = text.map { c ->
+            key(c.toString(), c.uppercaseChar().code, shifted = c.uppercaseChar().toString())
+        }
+
+        fun sticky(label: String, bit: Int, weight: Float = 1f) =
+            modifier(label, bit).also { it.tag = weight }
+
+        row(listOf(key("Esc", VK_ESCAPE, repeats = false)) +
+            (1..12).map { key("F$it", VK_F1 + it - 1, repeats = false) })
         row(
-            keyView("Esc") { typist.key(VK_ESCAPE) },
-            keyView("Tab") { typist.key(VK_TAB) },
-            modifier("Ctrl", MOD_CTRL),
-            modifier("Alt", MOD_ALT),
-            modifier("Shift", MOD_SHIFT),
-            modifier("Win", MOD_WIN),
-            keyView("⊞") { typist.key(VK_LWIN) }
+            key("PrtSc", VK_SNAPSHOT, repeats = false), key("Ins", VK_INSERT, repeats = false),
+            key("Del", VK_DELETE), key("Home", VK_HOME), key("End", VK_END),
+            key("PgUp", VK_PRIOR), key("PgDn", VK_NEXT),
+            keyView("Lock") { typist.key('L'.code, MOD_WIN) },
+            keyView("Alt+Tab") { typist.key(VK_TAB, MOD_ALT) }
         )
         row(
-            keyView("Home") { typist.key(VK_HOME) },
-            keyView("End") { typist.key(VK_END) },
-            keyView("PgUp") { typist.key(VK_PRIOR) },
-            keyView("PgDn") { typist.key(VK_NEXT) },
-            keyView("Del", repeats = true) { typist.key(VK_DELETE) },
-            keyView("⌫", repeats = true) { typist.key(VK_BACK) }
+            listOf(key("`", 0xC0, shifted = "~")) +
+                "1234567890".mapIndexed { i, c -> key(c.toString(), c.code, shifted = "!@#$%^&*()"[i].toString()) } +
+                listOf(key("-", 0xBD, shifted = "_"), key("=", 0xBB, shifted = "+"), key("⌫", VK_BACK, 1.6f))
         )
         row(
-            keyView("←", repeats = true) { typist.key(VK_LEFT) },
-            keyView("↓", repeats = true) { typist.key(VK_DOWN) },
-            keyView("↑", repeats = true) { typist.key(VK_UP) },
-            keyView("→", repeats = true) { typist.key(VK_RIGHT) },
-            keyView("Space", repeats = true) { typist.key(VK_SPACE) },
-            keyView("Enter") { typist.key(VK_RETURN) }
+            listOf(key("Tab", VK_TAB, 1.5f)) + letters("qwertyuiop") +
+                listOf(key("[", 0xDB, shifted = "{"), key("]", 0xDD, shifted = "}"), key("\\", 0xDC, 1.1f, shifted = "|"))
+        )
+        row(
+            listOf(key("Caps", VK_CAPITAL, 1.8f, repeats = false)) + letters("asdfghjkl") +
+                listOf(key(";", 0xBA, shifted = ":"), key("'", 0xDE, shifted = "\""), key("Enter", VK_RETURN, 1.8f))
+        )
+        row(
+            listOf(sticky("Shift", MOD_SHIFT, 2.3f)) + letters("zxcvbnm") +
+                listOf(key(",", 0xBC, shifted = "<"), key(".", 0xBE, shifted = ">"), key("/", 0xBF, shifted = "?"),
+                    key("↑", VK_UP), sticky("Shift", MOD_SHIFT, 1.3f))
+        )
+        // Tapping Win twice presses the Windows key by itself (Start menu).
+        val win = keyView("⊞ Win") {
+            val armed = typist.isHeld(MOD_WIN)
+            typist.toggle(MOD_WIN)
+            if (armed) typist.key(VK_LWIN)
+        }.also { modifierKeys[MOD_WIN] = it; it.tag = 1.3f }
+        row(
+            sticky("Ctrl", MOD_CTRL, 1.5f), win, sticky("Alt", MOD_ALT, 1.3f),
+            key("Space", VK_SPACE, 5.5f),
+            key("Menu", VK_APPS, repeats = false),
+            key("←", VK_LEFT), key("↓", VK_DOWN), key("→", VK_RIGHT)
         )
 
         typist.onModifiersChanged = { active -> paintKeys(active) }
@@ -350,11 +185,15 @@ internal class KeyPanel(
 
     private fun dp(value: Int) = (value * density).toInt()
 
-    private fun row(vararg views: TextView) {
+    private fun row(vararg views: TextView) = row(views.asList())
+
+    /** A view's tag, if set, is its relative width. */
+    private fun row(views: List<TextView>) {
         val line = LinearLayout(context)
-        val gap = dp(3)
+        val gap = dp(1)
         for (view in views) {
-            line.addView(view, LayoutParams(0, dp(42), 1f).apply { setMargins(gap, gap, gap, gap) })
+            val weight = view.tag as? Float ?: 1f
+            line.addView(view, LayoutParams(0, dp(if (media) 42 else 34), weight).apply { setMargins(gap, gap, gap, gap) })
         }
         addView(line)
     }
@@ -366,6 +205,8 @@ internal class KeyPanel(
         val view = TextView(context)
         view.text = label
         view.textSize = 13f
+        view.maxLines = 1
+        view.isAllCaps = false
         view.gravity = Gravity.CENTER
         view.isClickable = true
         view.setOnClickListener {
@@ -402,7 +243,11 @@ internal class KeyPanel(
     private fun paintKeys(activeModifiers: Int) {
         val active = modifierKeys.filterKeys { activeModifiers and it != 0 }.values
         for (key in keys) {
-            val selected = key in active
+            val selected = key in active || (modifierKeys[MOD_SHIFT] != null && key.text == "Shift" &&
+                activeModifiers and MOD_SHIFT != 0)
+            faces[key]?.let { (plain, shifted) ->
+                key.text = if (activeModifiers and MOD_SHIFT != 0) shifted else plain
+            }
             key.background = GradientDrawable().apply {
                 cornerRadius = 8 * density
                 setColor(if (selected) ink else keyColor)
