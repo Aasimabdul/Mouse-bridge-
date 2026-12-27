@@ -11,7 +11,9 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 
 def run(*args, check=True):
-    done = subprocess.run(args, capture_output=True, text=True)
+    # A module path inherited from PowerShell 7 stops Windows PowerShell loading its own modules.
+    env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+    done = subprocess.run(args, capture_output=True, text=True, env=env)
     print(">", " ".join(args), "\n" + done.stdout + done.stderr, flush=True)
     if check and done.returncode:
         raise SystemExit("failed: " + args[0])
