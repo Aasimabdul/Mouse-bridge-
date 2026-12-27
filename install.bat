@@ -26,7 +26,7 @@ copy /Y "%SOURCE%" "%TARGET%" >nul || (
 reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v Bridge /t REG_SZ /d "\"%TARGET%\"" /f >nul
 
 echo.
-echo Wi-Fi typing is not encrypted. Allow it only for a home network you trust.
+echo Wi-Fi is encrypted. Allow it if you want to connect without a cable.
 choice /c YN /t 30 /d N /m "Allow Wi-Fi connection"
 if errorlevel 2 goto start
 set "SELF=%~f0"

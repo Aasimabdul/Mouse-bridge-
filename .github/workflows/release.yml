@@ -9,7 +9,7 @@ on:
       version:
         description: "New tag for this release"
         required: true
-        default: "v0.4.0"
+        default: "v0.5.0"
 
 permissions:
   contents: write
@@ -103,12 +103,19 @@ jobs:
           cat <<EOF > /tmp/release_notes.md
           **Bridge** turns an Android phone into a mouse and keyboard for Windows.
 
+          ### New in this release
+          - **Encrypted Wi-Fi** (AES-256-GCM) with a 16-character key instead of a PIN
+          - **Media and slide keys**: play/pause, next, previous, volume, mute, slideshow controls
+          - **Send clipboard** from the phone, then paste on the PC
+          - **Pointer speed** and **scroll direction** settings
+          - **Permanent signing key** support, so later updates install over the old app
+
+          ### Also
           - Full-screen touchpad, PC keyboard, dark and light themes
-          - USB, Wi-Fi (PIN protected, unencrypted) and Bluetooth
-          - Windows receiver rewritten in Rust, with a tray icon and auto start
+          - USB, Wi-Fi and Bluetooth; receiver written in Rust with auto start
 
           Install \`${APK_FILE}\` on the phone. On the PC, extract the zip and run \`install.bat\`.
-          If the old app is installed, uninstall it first.
+          Update both together. If Android refuses the APK, uninstall the old app first.
           EOF
           gh release create "${TAG}" \
             --target "${GITHUB_SHA}" \

@@ -19,8 +19,10 @@ Packet types:
 - `4` — horizontal wheel delta (`wheel * WHEEL_DELTA`, reserved for future gestures).
 - `5` — key tap: `dx` = Windows virtual-key code, `dy` = modifiers (bit 0 Ctrl, 1 Shift, 2 Alt, 3 Win).
 - `6` — text: `dx` = one UTF-16 code unit.
-- `7` — Wi-Fi only, first packet: bytes 1–6 = ASCII PIN. The receiver replies `K` or closes.
+- `7` — Wi-Fi only, first packet: byte 1 = version `2`. Starts the handshake below.
 - `8` — hello: the receiver replies `N`, a length byte, then the PC name in UTF-8.
+- `9` — clipboard text, `dx` = one UTF-16 code unit.
+- `10` — end of clipboard text: the receiver puts it on the clipboard.
 
 ## USB discovery and transport
 
@@ -42,4 +44,12 @@ RFCOMM, service UUID `6b1f8c2a-4d3e-4a57-9c1b-7e2a5d90b4f1`. Authentication and 
 
 ## Wi-Fi
 
-Off until enabled from the tray icon. Peers must be on a local subnet and authenticate with packet `7`; five wrong PINs lock Wi-Fi for 60 seconds, doubling each time up to an hour. Traffic is **not encrypted**, so use it only on a network you trust.
+Off until enabled from the tray icon. Peers must be on a local subnet and hold the 16-character key (80 random bits).
+
+1. Phone sends packet `7` followed by a 16-byte random nonce.
+2. PC replies with its own 16-byte random nonce.
+3. Both derive `HMAC-SHA256(key, label || phone nonce || PC nonce)` with labels `bridge c2s` and `bridge s2c`.
+4. Everything after that is AES-256-GCM frames: `u16` big-endian length, then ciphertext and tag. The nonce is 4 zero bytes plus a big-endian `u64` frame counter per direction.
+5. The PC answers the first valid frame with an encrypted `K`; otherwise it closes the connection.
+
+There is no forward secrecy: someone who records traffic and later learns the key can decrypt it.

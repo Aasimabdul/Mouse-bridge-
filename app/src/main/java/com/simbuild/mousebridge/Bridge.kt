@@ -5,6 +5,8 @@ import android.bluetooth.BluetoothManager
 import android.content.Context
 import java.io.BufferedOutputStream
 import java.io.Closeable
+import java.io.DataInputStream
+import java.io.EOFException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.DatagramPacket
@@ -15,6 +17,7 @@ import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.Socket
 import java.net.SocketTimeoutException
+import java.security.SecureRandom
 import java.util.ArrayDeque
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
@@ -34,6 +37,11 @@ private const val PKT_AUTH = 7
 private const val PKT_HELLO = 8
 private const val AUTH_OK = 'K'.code
 private const val NAME_REPLY = 'N'.code
+private const val PKT_CLIP = 9
+private const val PKT_CLIP_END = 10
+private const val WIFI_VERSION = 2
+private const val KEY_LENGTH = 16
+internal const val MAX_CLIPBOARD = 20_000
 private const val MAX_QUEUED_EVENTS = 2048
 
 private const val BUTTON_LEFT = 1
@@ -50,7 +58,7 @@ internal enum class LinkMode(val label: String) { USB("USB"), WIFI("Wi-Fi"), BLU
 internal data class LinkConfig(
     val mode: LinkMode = LinkMode.USB,
     val host: String = "",
-    val pin: String = "",
+    val key: String = "",
     val btAddress: String = "",
     val pcName: String = ""
 )
@@ -113,7 +121,8 @@ internal class MouseBridge(
         val buttons: Int,
         val dueAtMs: Long,
         val dx: Int = 0,
-        val dy: Int = 0
+        val dy: Int = 0,
+        val bulk: ByteArray? = null
     )
 
     fun start() {
@@ -175,6 +184,24 @@ internal class MouseBridge(
             )
             sendLock.notifyAll()
         }
+    }
+
+    /** Puts [text] on the PC clipboard. Returns false if not connected. */
+    fun sendClipboard(text: String): Boolean {
+        if (!connected) return false
+        val cut = text.take(MAX_CLIPBOARD).replace("\r\n", "\n")
+        val packets = ByteArray((cut.length + 1) * PACKET_SIZE)
+        val one = ByteArray(PACKET_SIZE)
+        for (i in cut.indices) {
+            encodePacket(one, PKT_CLIP, 0, cut[i].code.toShort().toInt(), 0, 0)
+            one.copyInto(packets, i * PACKET_SIZE)
+        }
+        packets[cut.length * PACKET_SIZE] = PKT_CLIP_END.toByte()
+        synchronized(sendLock) {
+            pendingEvents.addLast(ScheduledEvent(PKT_CLIP, 0, System.currentTimeMillis(), bulk = packets))
+            sendLock.notifyAll()
+        }
+        return true
     }
 
     fun setLeftButton(pressed: Boolean) {
@@ -301,7 +328,7 @@ internal class MouseBridge(
     }
 
     private fun openWifi(target: LinkConfig): Link? {
-        if (target.pin.length != 6) return null
+        if (target.key.length != KEY_LENGTH) return null
         val host = if (target.host.isNotBlank()) {
             InetAddress.getByName(target.host)
         } else {
@@ -317,20 +344,25 @@ internal class MouseBridge(
             s.tcpNoDelay = true
             s.keepAlive = true
             s.connect(InetSocketAddress(host, TCP_PORT), 1500)
-            val auth = ByteArray(PACKET_SIZE)
-            auth[0] = PKT_AUTH.toByte()
-            for (i in 0 until 6) auth[i + 1] = target.pin[i].code.toByte()
-            s.getOutputStream().write(auth)
             s.soTimeout = 3000
-            if (s.getInputStream().read() != AUTH_OK) {
-                // Stop retrying, or repeated wrong PINs would lock Wi-Fi on the PC.
-                rejected = target
-                onProblem("PC refused the connection. Check the PIN and that Wi-Fi is allowed (Bridge tray icon).")
-                s.close()
-                return null
-            }
-            s.soTimeout = 1500
-            Link(s.getInputStream(), s.getOutputStream(), s)
+            val client = ByteArray(16).also { SecureRandom().nextBytes(it) }
+            val hello = ByteArray(PACKET_SIZE)
+            hello[0] = PKT_AUTH.toByte()
+            hello[1] = WIFI_VERSION.toByte()
+            s.getOutputStream().write(hello + client)
+            val server = ByteArray(16)
+            DataInputStream(s.getInputStream()).readFully(server)
+            val secure = SecureChannel(s.getInputStream(), s.getOutputStream(), target.key, client, server)
+            secure.output.write(ByteArray(PACKET_SIZE)) // proves we hold the key
+            if (secure.input.read() != AUTH_OK) throw EOFException()
+            s.soTimeout = 0 // a timeout in the middle of a frame would corrupt the stream
+            Link(secure.input, secure.output, s)
+        } catch (_: EOFException) {
+            // The PC hung up on us: wrong key or an older receiver. Stop retrying.
+            rejected = target
+            onProblem("PC refused the connection. Check the Wi-Fi key and that both apps are up to date.")
+            closeQuietly(s)
+            null
         } catch (_: Exception) {
             closeQuietly(s)
             null
@@ -536,8 +568,13 @@ internal class MouseBridge(
                 }
                 val ev = btnEvent
                 if (ev != null) {
-                    encodePacket(packet, ev.type, ev.buttons, ev.dx, ev.dy, 0)
-                    stream.write(packet)
+                    val bulk = ev.bulk
+                    if (bulk != null) {
+                        stream.write(bulk)
+                    } else {
+                        encodePacket(packet, ev.type, ev.buttons, ev.dx, ev.dy, 0)
+                        stream.write(packet)
+                    }
                     wrote = true
                 }
                 if (sendPing && !wrote) {

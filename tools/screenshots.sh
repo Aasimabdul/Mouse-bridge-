@@ -28,6 +28,13 @@ tap "More"
 tap "Hide keyboard"
 
 tap "More"
+tap "Media"
+shot media-keys
+tap "Mute"
+tap "More"
+tap "Hide media"
+
+tap "More"
 tap "Light theme"
 shot touchpad-light
 tap "More"
@@ -38,5 +45,19 @@ tap "More"
 tap "Choose PC"
 shot choose-connection
 
+# Real encrypted Wi-Fi session: 10.0.2.2 is the host as seen from the emulator.
+tap "Wi-Fi"
+sleep 3
+tap "Enter IP"
+adb shell input text 10.0.2.2
+tap "OK"
+adb shell input text DEMO123456789ABC
+tap "OK"
+sleep 5
+shot wifi-connected
+adb shell dumpsys window windows > /dev/null
+
 cat packets.log
+grep -q '^wifi-session-authenticated' packets.log
+grep -q '^0500ad0000' packets.log   # mute key reached the PC
 grep -q '^0600680000' packets.log   # typed "h" reached the PC

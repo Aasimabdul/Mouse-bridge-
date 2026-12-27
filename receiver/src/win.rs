@@ -18,6 +18,8 @@ use windows_sys::Win32::NetworkManagement::IpHelper::*;
 use windows_sys::Win32::NetworkManagement::Ndis::IfOperStatusUp;
 use windows_sys::Win32::Networking::WinSock::*;
 use windows_sys::Win32::Security::Cryptography::*;
+use windows_sys::Win32::System::DataExchange::*;
+use windows_sys::Win32::System::Memory::*;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Registry::*;
 use windows_sys::Win32::System::Shutdown::LockWorkStation;
@@ -47,11 +49,10 @@ struct Active {
 }
 
 static ACTIVE: Mutex<Active> = Mutex::new(Active { id: 0, kick: None, held: 0, high_surrogate: 0 });
-static LOCKOUT: OnceLock<Mutex<Lockout>> = OnceLock::new();
 static NEXT_ID: AtomicUsize = AtomicUsize::new(1);
 static PENDING_AUTH: AtomicUsize = AtomicUsize::new(0);
 static WIFI: AtomicBool = AtomicBool::new(false);
-static PIN: OnceLock<[u8; PIN_LEN]> = OnceLock::new();
+static KEY: OnceLock<String> = OnceLock::new();
 static ADB_WAKE: OnceLock<Sender<()>> = OnceLock::new();
 static TASKBAR_CREATED: OnceLock<u32> = OnceLock::new();
 
@@ -93,7 +94,9 @@ fn keyboard(vk: u16, scan: u16, flags: KEYBD_EVENT_FLAGS) -> INPUT {
 fn virtual_key(vk: u16, up: bool) -> INPUT {
     let mut flags = if up { KEYEVENTF_KEYUP } else { 0 };
     // Navigation and Windows keys are "extended", otherwise they act like numpad keys.
-    if (VK_PRIOR..=VK_DOWN).contains(&vk) || vk == VK_INSERT || vk == VK_DELETE || vk == VK_LWIN {
+    if (VK_PRIOR..=VK_DOWN).contains(&vk) || vk == VK_INSERT || vk == VK_DELETE || vk == VK_LWIN
+        || (VK_VOLUME_MUTE..=VK_MEDIA_PLAY_PAUSE).contains(&vk)
+    {
         flags |= KEYEVENTF_EXTENDEDKEY;
     }
     let scan = unsafe { MapVirtualKeyW(vk as u32, MAPVK_VK_TO_VSC) } as u16;
@@ -176,6 +179,34 @@ fn dispatch(id: usize, packet: &Packet) {
     }
 }
 
+/// Puts text from the phone on the Windows clipboard.
+fn set_clipboard(text: &[u16]) {
+    let mut units = Vec::with_capacity(text.len() + 1);
+    for &unit in text {
+        if unit == u16::from(b'\n') {
+            units.push(u16::from(b'\r'));
+        }
+        units.push(unit);
+    }
+    units.push(0);
+    unsafe {
+        if OpenClipboard(null_mut()) == 0 {
+            return;
+        }
+        EmptyClipboard();
+        let memory = GlobalAlloc(GMEM_MOVEABLE, units.len() * 2);
+        if !memory.is_null() {
+            let target = GlobalLock(memory) as *mut u16;
+            if !target.is_null() {
+                std::ptr::copy_nonoverlapping(units.as_ptr(), target, units.len());
+                GlobalUnlock(memory);
+                SetClipboardData(13 /* CF_UNICODETEXT */, memory as _);
+            }
+        }
+        CloseClipboard();
+    }
+}
+
 /// Makes this connection the active one and runs it until it closes.
 fn serve(mut link: impl Read + Write, kick: Kick) {
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
@@ -190,13 +221,22 @@ fn serve(mut link: impl Read + Write, kick: Kick) {
         previous();
     }
     let mut raw = [0u8; PACKET_SIZE];
+    let mut clip = Vec::new();
     while link.read_exact(&mut raw).is_ok() {
-        if raw[0] == PKT_HELLO {
-            if link.write_all(&name_reply(&pc_name())).is_err() {
-                break;
+        match raw[0] {
+            PKT_HELLO => {
+                if link.write_all(&name_reply(&pc_name())).is_err() {
+                    break;
+                }
             }
-        } else {
-            dispatch(id, &decode(&raw));
+            PKT_CLIP if clip.len() < 100_000 => clip.push(decode(&raw).dx as u16),
+            PKT_CLIP_END => {
+                if ACTIVE.lock().unwrap().id == id {
+                    set_clipboard(&clip);
+                }
+                clip.clear();
+            }
+            _ => dispatch(id, &decode(&raw)),
         }
     }
     let mut active = ACTIVE.lock().unwrap();
@@ -301,20 +341,33 @@ fn serve_tcp(stream: TcpStream) {
     serve(stream, Box::new(move || drop(other.shutdown(std::net::Shutdown::Both))));
 }
 
-/// Runs before the peer may replace the active phone or inject anything.
-fn authenticate(mut stream: &TcpStream) -> bool {
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(3)));
-    let mut raw = [0u8; PACKET_SIZE];
-    if stream.read_exact(&mut raw).is_err() {
-        return false;
+fn random<const N: usize>() -> Option<[u8; N]> {
+    let mut out = [0u8; N];
+    let status = unsafe {
+        BCryptGenRandom(null_mut(), out.as_mut_ptr(), N as u32, BCRYPT_USE_SYSTEM_PREFERRED_RNG)
+    };
+    (status == 0).then_some(out)
+}
+
+/// Runs before the peer may replace the active phone or inject anything:
+/// only someone holding the key can produce a frame that decrypts.
+fn authenticate(mut stream: &TcpStream) -> Option<Secure<TcpStream>> {
+    stream.set_read_timeout(Some(Duration::from_secs(3))).ok()?;
+    let mut hello = [0u8; PACKET_SIZE];
+    let mut client = [0u8; 16];
+    stream.read_exact(&mut hello).ok()?;
+    if hello[0] != PKT_AUTH || hello[1] != WIFI_VERSION {
+        return None;
     }
-    let Some(pin) = PIN.get() else { return false };
-    let ok = LOCKOUT
-        .get_or_init(Default::default)
-        .lock()
-        .unwrap()
-        .check(unsafe { GetTickCount64() }, || auth_matches(&raw, pin));
-    ok && stream.write_all(&[AUTH_OK]).is_ok() && stream.set_read_timeout(None).is_ok()
+    stream.read_exact(&mut client).ok()?;
+    let server = random::<16>()?;
+    stream.write_all(&server).ok()?;
+    let mut secure = Secure::server(stream.try_clone().ok()?, KEY.get()?, &client, &server);
+    let mut first = [0u8; PACKET_SIZE];
+    secure.read_exact(&mut first).ok()?;
+    secure.write_all(&[AUTH_OK]).ok()?;
+    stream.set_read_timeout(None).ok()?;
+    Some(secure)
 }
 
 fn spawn(work: impl FnOnce() + Send + 'static) {
@@ -332,10 +385,11 @@ fn tcp_server(listener: TcpListener) {
                     continue;
                 }
                 spawn(move || {
-                    let ok = authenticate(&stream);
+                    let secure = authenticate(&stream);
                     PENDING_AUTH.fetch_sub(1, Ordering::SeqCst);
-                    if ok {
-                        serve_tcp(stream);
+                    let _ = stream.set_nodelay(true);
+                    if let Some(secure) = secure {
+                        serve(secure, Box::new(move || drop(stream.shutdown(std::net::Shutdown::Both))));
                     }
                 });
             }
@@ -513,37 +567,48 @@ fn reg_set(name: &str, value: u32) {
     }
 }
 
+fn reg_get_text(name: &str) -> Option<String> {
+    let (key, name) = (wide(REG_KEY), wide(name));
+    let mut buf = [0u16; 64];
+    let mut size = size_of::<[u16; 64]>() as u32;
+    let status = unsafe {
+        RegGetValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), RRF_RT_REG_SZ, null_mut(),
+            buf.as_mut_ptr() as *mut _, &mut size)
+    };
+    (status == 0).then(|| String::from_utf16_lossy(&buf[..(size as usize / 2).saturating_sub(1)]))
+}
+
+fn reg_set_text(name: &str, value: &str) {
+    let (key, name, value) = (wide(REG_KEY), wide(name), wide(value));
+    unsafe {
+        RegSetKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr(), REG_SZ,
+            value.as_ptr() as *const _, (value.len() * 2) as u32);
+    }
+}
+
 fn load_settings() {
-    let pin = reg_get("Pin").or_else(|| {
-        let mut value = 0u32;
-        let status = unsafe {
-            BCryptGenRandom(null_mut(), &mut value as *mut u32 as *mut u8, 4, BCRYPT_USE_SYSTEM_PREFERRED_RNG)
-        };
-        (status == 0).then(|| {
-            reg_set("Pin", value);
-            value
-        })
+    let key = reg_get_text("Key").filter(|k| k.len() == KEY_LEN).or_else(|| {
+        let key = key_from_random(random::<10>()?);
+        reg_set_text("Key", &key);
+        Some(key)
     });
-    // Without secure randomness there is no PIN, and Wi-Fi stays off.
-    if let Some(pin) = pin {
-        let text = format!("{:06}", pin % 1_000_000);
-        let mut digits = [0u8; PIN_LEN];
-        digits.copy_from_slice(text.as_bytes());
-        let _ = PIN.set(digits);
+    // Without secure randomness there is no key, and Wi-Fi stays off.
+    if let Some(key) = key {
+        let _ = KEY.set(key);
         WIFI.store(reg_get("WiFi") == Some(1), Ordering::Relaxed);
     }
 }
 
 fn set_wifi(on: bool) {
-    WIFI.store(on && PIN.get().is_some(), Ordering::Relaxed);
+    WIFI.store(on && KEY.get().is_some(), Ordering::Relaxed);
     reg_set("WiFi", on.into());
     if !on {
         disconnect_active();
     }
 }
 
-fn pin_text() -> String {
-    PIN.get().map(|p| String::from_utf8_lossy(p).into_owned()).unwrap_or_default()
+fn key_text() -> String {
+    KEY.get().map(|k| display_key(k)).unwrap_or_default()
 }
 
 // ---------- tray ----------
@@ -570,7 +635,7 @@ unsafe fn menu(window: HWND) {
     let wifi = WIFI.load(Ordering::Relaxed);
     let title = wide(&format!("Bridge on {}", pc_name()));
     let allow = wide("Allow Wi-Fi");
-    let pin = wide(&format!("Wi-Fi PIN: {}", pin_text()));
+    let pin = wide(&format!("Wi-Fi key: {}", key_text()));
     let exit = wide("Exit");
     AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, title.as_ptr());
     AppendMenuW(menu, MF_SEPARATOR, 0, null());
@@ -640,9 +705,9 @@ pub fn run() {
             load_settings();
             set_wifi(true);
             let text = wide(&format!(
-                "Wi-Fi is allowed.\n\nPC name: {}\nPIN: {}\n\nEnter this PIN in the Bridge app. You can see it again from the tray icon.",
+                "Wi-Fi is allowed.\n\nPC name: {}\nWi-Fi key: {}\n\nEnter this key in the Bridge app once. You can see it again from the tray icon.",
                 pc_name(),
-                pin_text()
+                key_text()
             ));
             MessageBoxW(null_mut(), text.as_ptr(), wide("Bridge").as_ptr(), MB_OK | MB_ICONINFORMATION);
             return;

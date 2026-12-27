@@ -3,6 +3,8 @@ package com.simbuild.mousebridge
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.widget.ScrollView
+import android.content.ClipboardManager
 import android.app.AlertDialog
 import android.app.Dialog
 import android.bluetooth.BluetoothManager
@@ -44,7 +46,8 @@ private const val BUTTON_MIDDLE = 4
 private const val REQUEST_BLUETOOTH = 1
 private const val ACTION_USB_STATE = "android.hardware.usb.action.USB_STATE"
 private const val DOUBLE_TAP_WINDOW_MS = 260L
-private const val POINTER_GAIN = 1.35f
+private val SPEED_NAMES = arrayOf("Slow", "Normal", "Fast", "Very fast")
+private val SPEED_GAINS = floatArrayOf(0.8f, 1.35f, 2.0f, 3.0f)
 
 private data class Palette(val background: Int, val surface: Int, val text: Int, val muted: Int)
 
@@ -59,6 +62,7 @@ class MainActivity : Activity() {
     private lateinit var root: LinearLayout
     private lateinit var surface: TouchSurface
     private lateinit var keyPanel: KeyPanel
+    private lateinit var mediaPanel: KeyPanel
     private lateinit var imeCatcher: ImeCatcher
     private lateinit var status: TextView
     private lateinit var more: TextView
@@ -135,6 +139,8 @@ class MainActivity : Activity() {
         surface = TouchSurface(this, bridge)
         imeCatcher = ImeCatcher(this, typist)
         keyPanel = KeyPanel(this, typist).apply { visibility = View.GONE }
+        mediaPanel = KeyPanel(this, typist, media = true).apply { visibility = View.GONE }
+        applyPointerSettings()
         status = TextView(this).apply {
             textSize = 13f
             gravity = Gravity.CENTER_VERTICAL
@@ -155,6 +161,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             addView(surface, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(keyPanel, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+            addView(mediaPanel, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, dp(52)))
             addView(imeCatcher, LinearLayout.LayoutParams(1, 1))
         }
@@ -167,6 +174,7 @@ class MainActivity : Activity() {
         root.setBackgroundColor(colors.background)
         surface.setColors(colors.background, colors.muted)
         keyPanel.setColors(colors.text, colors.surface)
+        mediaPanel.setColors(colors.text, colors.surface)
         status.setTextColor(colors.muted)
         more.setTextColor(colors.text)
         showStatus()
@@ -242,19 +250,62 @@ class MainActivity : Activity() {
             list.addView(row, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
         item(if (keyboardOpen) "Hide keyboard" else "Keyboard") { setKeyboardOpen(!keyboardOpen) }
+        item(if (mediaPanel.visibility == View.VISIBLE) "Hide media keys" else "Media & slides") { toggleMedia() }
+        item("Send clipboard to PC") { root.postDelayed({ sendClipboard() }, 300) }
+        item("Pointer speed") { chooseSpeed() }
+        item(if (prefs.getBoolean("reverse", false)) "Scroll: reversed" else "Scroll: normal") {
+            prefs.edit().putBoolean("reverse", !prefs.getBoolean("reverse", false)).apply()
+            applyPointerSettings()
+        }
         item("Choose PC / connection") { chooseLink() }
         item("Connection info") { showInfo() }
         item(if (dark) "Light theme" else "Dark theme") {
             prefs.edit().putBoolean("dark", !dark).apply()
             applyTheme()
         }
-        sheet.setContentView(list)
+        sheet.setContentView(ScrollView(this).apply { addView(list) })
         sheet.window?.apply {
             setBackgroundDrawable(ColorDrawable(0))
             setGravity(Gravity.BOTTOM)
             setLayout(MATCH_PARENT, WRAP_CONTENT)
         }
         sheet.show()
+    }
+
+    private fun applyPointerSettings() {
+        surface.pointerGain = SPEED_GAINS[prefs.getInt("speed", 1).coerceIn(0, SPEED_GAINS.lastIndex)]
+        surface.scrollSign = if (prefs.getBoolean("reverse", false)) -1 else 1
+    }
+
+    private fun chooseSpeed() {
+        AlertDialog.Builder(this, dialogTheme)
+            .setTitle("Pointer speed")
+            .setSingleChoiceItems(SPEED_NAMES, prefs.getInt("speed", 1)) { dialog, which ->
+                prefs.edit().putInt("speed", which).apply()
+                applyPointerSettings()
+                dialog.dismiss()
+            }
+            .show()
+    }
+
+    private fun toggleMedia() {
+        val show = mediaPanel.visibility != View.VISIBLE
+        if (show) setKeyboardOpen(false)
+        mediaPanel.visibility = if (show) View.VISIBLE else View.GONE
+    }
+
+    private fun sendClipboard() {
+        val clipboard = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+        val text = clipboard.primaryClip?.takeIf { it.itemCount > 0 }
+            ?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty()
+        toast(
+            when {
+                text.isEmpty() -> "Nothing to send. Copy some text first."
+                !bridge.sendClipboard(text) -> "Not connected."
+                text.length > MAX_CLIPBOARD -> "Sent the first $MAX_CLIPBOARD characters. Paste on the PC."
+                else -> "Sent. Paste on the PC with Ctrl+V."
+            }
+        )
     }
 
     private fun showInfo() {
@@ -265,7 +316,8 @@ class MainActivity : Activity() {
                 "Status: ${if (connected) "Connected" else "Not connected"}\n" +
                     "PC: ${pcName.ifBlank { "—" }}\n" +
                     "Using: ${link.mode.label}" +
-                    if (link.mode == LinkMode.WIFI && link.host.isNotBlank()) "\nAddress: ${link.host}" else ""
+                    (if (link.mode == LinkMode.WIFI) " (encrypted)" else "") +
+                    (if (link.mode == LinkMode.WIFI && link.host.isNotBlank()) "\nAddress: ${link.host}" else "")
             )
             .setPositiveButton(android.R.string.ok, null)
             .show()
@@ -276,14 +328,14 @@ class MainActivity : Activity() {
     private fun savedLink(): LinkConfig {
         fun text(key: String) = prefs.getString(key, "").orEmpty()
         val mode = LinkMode.values().firstOrNull { it.name == text("mode") } ?: LinkMode.USB
-        return LinkConfig(mode, text("host"), text("pin"), text("bt"), text("pc"))
+        return LinkConfig(mode, text("host"), text("key"), text("bt"), text("pc"))
     }
 
     private fun applyLink(config: LinkConfig) {
         prefs.edit()
             .putString("mode", config.mode.name)
             .putString("host", config.host)
-            .putString("pin", config.pin)
+            .putString("key", config.key)
             .putString("bt", config.btAddress)
             .putString("pc", config.pcName)
             .apply()
@@ -321,20 +373,24 @@ class MainActivity : Activity() {
             .setItems(names.toTypedArray()) { _, which ->
                 val pc = found.getOrNull(which)
                 // Found PCs are remembered by name, because their IP address can change.
-                if (pc != null) askPin(pc.name, "") else askAddress()
+                if (pc != null) askKey(pc.name, "") else askAddress()
             }
             .show()
     }
 
     private fun askAddress() {
         ask("PC IP address", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI, savedLink().host, 64) {
-            if (it.isNotBlank()) askPin("", it)
+            if (it.isNotBlank()) askKey("", it)
         }
     }
 
-    private fun askPin(name: String, host: String) {
-        ask("PIN from the PC tray icon", InputType.TYPE_CLASS_NUMBER, savedLink().pin, 6) { pin ->
-            applyLink(savedLink().copy(mode = LinkMode.WIFI, host = host, pin = pin, pcName = name))
+    private fun askKey(name: String, host: String) {
+        val type = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or
+            InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        ask("Wi-Fi key from the PC tray icon", type, savedLink().key, 24) { typed ->
+            val key = normalizeKey(typed)
+            if (key.length != 16) toast("The key has 16 characters.")
+            else applyLink(savedLink().copy(mode = LinkMode.WIFI, host = host, key = key, pcName = name))
         }
     }
 
@@ -385,6 +441,7 @@ class MainActivity : Activity() {
 
     private fun setKeyboardOpen(open: Boolean) {
         keyboardOpen = open
+        if (open) mediaPanel.visibility = View.GONE
         keyPanel.visibility = if (open) View.VISIBLE else View.GONE
         if (open) {
             imeCatcher.showKeyboard()
@@ -422,6 +479,8 @@ private class TouchSurface(
     private val handler = Handler(Looper.getMainLooper())
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
+    var pointerGain = SPEED_GAINS[1]
+    var scrollSign = 1
     private var hintColor = 0
     private var connected = false
 
@@ -548,12 +607,12 @@ private class TouchSurface(
                         }
                         val steps = wheelRemainder.toInt()
                         if (steps != 0) {
-                            bridge.wheel(steps.coerceIn(-12, 12))
+                            bridge.wheel(steps.coerceIn(-12, 12) * scrollSign)
                             wheelRemainder -= steps
                         }
                         val sideSteps = hWheelRemainder.toInt()
                         if (sideSteps != 0) {
-                            bridge.horizontalWheel(sideSteps.coerceIn(-12, 12))
+                            bridge.horizontalWheel(sideSteps.coerceIn(-12, 12) * scrollSign)
                             hWheelRemainder -= sideSteps
                         }
                     }
@@ -572,8 +631,8 @@ private class TouchSurface(
                     cancelLongPressTask()
                 }
                 if (moved && !longTriggered) {
-                    moveRemainderX += dx * POINTER_GAIN
-                    moveRemainderY += dy * POINTER_GAIN
+                    moveRemainderX += dx * pointerGain
+                    moveRemainderY += dy * pointerGain
                     val sendX = moveRemainderX.toInt()
                     val sendY = moveRemainderY.toInt()
                     if (sendX != 0 || sendY != 0) {

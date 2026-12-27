@@ -2,7 +2,7 @@
 //!
 //!   (no flags)   start in the background (single instance, tray icon)
 //!   --stop       stop the running instance
-//!   --wifi-on    allow Wi-Fi and show the PIN
+//!   --wifi-on    allow Wi-Fi and show the key
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 #[cfg(windows)]

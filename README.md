@@ -20,6 +20,8 @@ Small, offline, no ads, no accounts.
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/touchpad-light.png" width="240" alt="Light touchpad"> | <img src="docs/screenshots/connection-info.png" width="240" alt="Connection info"> | <img src="docs/screenshots/choose-connection.png" width="240" alt="USB, Wi-Fi or Bluetooth"> |
 
+<img src="docs/screenshots/media-keys.png" width="240" alt="Media and slide keys">
+
 <sub>Captured automatically on an Android emulator with a demo PC.</sub>
 
 ## Install
@@ -33,10 +35,10 @@ Small, offline, no ads, no accounts.
 | | How |
 |---|---|
 | **USB** | Turn on *USB debugging* (needs `adb` on the PC) or *USB tethering*. Connects by itself. |
-| **Wi-Fi** | Same network. Allow Wi-Fi on the PC, then **More → Choose PC → Wi-Fi**, pick the PC and enter its PIN. |
+| **Wi-Fi** | Same network. Allow Wi-Fi on the PC, then **More → Choose PC → Wi-Fi**, pick the PC and enter its Wi-Fi key once. |
 | **Bluetooth** | Pair the phone and PC in their settings, then **More → Choose PC → Bluetooth**. |
 
-> Wi-Fi typing is **not encrypted**. Use it only on a network you trust, never on public or college Wi-Fi. USB or Bluetooth are safer.
+> Wi-Fi traffic is encrypted with AES-256-GCM. Keep the Wi-Fi key private.
 
 ## Touch controls
 
@@ -50,6 +52,12 @@ Small, offline, no ads, no accounts.
 | Two-finger swipe | Scroll up, down or sideways |
 
 **More → Keyboard** types with your phone keyboard and adds Esc, Tab, Ctrl, Alt, Shift, Win, arrows, F1–F12, Copy, Paste, Undo, Alt+Tab and more. Ctrl, Alt, Shift and Win apply to the next key only.
+
+## More menu
+
+- **Media & slides**: play/pause, next, previous, volume, mute, start and control a slideshow.
+- **Send clipboard to PC**: copy on the phone, send, paste on the PC.
+- **Pointer speed** and **scroll direction**.
 
 ## Limits
 

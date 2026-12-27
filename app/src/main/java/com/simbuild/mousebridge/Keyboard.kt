@@ -39,6 +39,12 @@ private const val VK_DOWN = 0x28
 private const val VK_DELETE = 0x2E
 private const val VK_LWIN = 0x5B
 private const val VK_F1 = 0x70
+private const val VK_MUTE = 0xAD
+private const val VK_VOLUME_DOWN = 0xAE
+private const val VK_VOLUME_UP = 0xAF
+private const val VK_MEDIA_NEXT = 0xB0
+private const val VK_MEDIA_PREVIOUS = 0xB1
+private const val VK_MEDIA_PLAY = 0xB3
 
 private const val REPEAT_DELAY_MS = 400L
 private const val REPEAT_INTERVAL_MS = 60L
@@ -243,7 +249,11 @@ internal class ImeCatcher(context: Context, private val typist: Typist) : View(c
 
 /** PC keys that a phone keyboard does not have. */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility", "SetTextI18n")
-internal class KeyPanel(context: Context, private val typist: Typist) : LinearLayout(context) {
+internal class KeyPanel(
+    context: Context,
+    private val typist: Typist,
+    media: Boolean = false
+) : LinearLayout(context) {
     private val density = resources.displayMetrics.density
     private val keys = ArrayList<TextView>()
     private val modifierKeys = HashMap<Int, TextView>()
@@ -255,6 +265,30 @@ internal class KeyPanel(context: Context, private val typist: Typist) : LinearLa
         val pad = dp(3)
         setPadding(pad, pad, pad, pad)
 
+        if (media) buildMediaKeys() else buildPcKeys()
+    }
+
+    private fun buildMediaKeys() {
+        row(
+            keyView("⏮ Previous") { typist.key(VK_MEDIA_PREVIOUS) },
+            keyView("⏯ Play / Pause") { typist.key(VK_MEDIA_PLAY) },
+            keyView("Next ⏭") { typist.key(VK_MEDIA_NEXT) }
+        )
+        row(
+            keyView("Volume −", repeats = true) { typist.key(VK_VOLUME_DOWN) },
+            keyView("Mute") { typist.key(VK_MUTE) },
+            keyView("Volume +", repeats = true) { typist.key(VK_VOLUME_UP) }
+        )
+        row(
+            keyView("Start slides") { typist.key(VK_F1 + 4) },
+            keyView("◀ Slide") { typist.key(VK_LEFT) },
+            keyView("Slide ▶") { typist.key(VK_RIGHT) },
+            keyView("End show") { typist.key(VK_ESCAPE) }
+        )
+    }
+
+    private fun buildPcKeys() {
+        val pad = dp(3)
         val shortcuts = LinearLayout(context)
         fun shortcut(label: String, vk: Int, modifiers: Int) {
             shortcuts.addView(
