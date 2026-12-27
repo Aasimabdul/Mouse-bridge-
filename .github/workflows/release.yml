@@ -27,10 +27,11 @@ jobs:
 
       - name: Build Windows receiver (< 2 MB)
         run: |
+          x86_64-w64-mingw32-windres -I receiver receiver/app.rc -O coff -o app.res
           x86_64-w64-mingw32-gcc -O2 -Os -Wall -Wextra -Werror -mwindows -s \
-            receiver/main_windows.c \
+            receiver/main_windows.c app.res \
             -o MouseBridge-Receiver.exe \
-            -lws2_32 -liphlpapi -luser32 -ladvapi32 -lkernel32
+            -lws2_32 -liphlpapi -luser32 -ladvapi32 -lshell32 -lkernel32
           size=$(stat -c%s MouseBridge-Receiver.exe)
           echo "Windows receiver size: ${size} bytes"
           test "$size" -lt 2000000 || { echo "Receiver must be smaller than 2 MB."; exit 1; }
@@ -102,8 +103,8 @@ jobs:
           cat <<EOF > /tmp/release_notes.md
           USB-first release (\`${GITHUB_REF_NAME}\`):
 
-          - **Windows Receiver** (\`MouseBridge-Receiver.exe\`, **${win_size} bytes** — well under 2 MB): invisible Win32 background app (no console window), low RAM, zero external DLL dependencies, strict USB-only (ADB reverse loopback + RNDIS/Remote NDIS/NCM/CDC USB tethering).
-          - **Android App** (\`${APK_FILE}\`, **${apk_size} bytes** — well under 3 MB): fixed \`NetworkOnMainThreadException\` by moving all socket I/O off the UI thread, coalesced sub-pixel pointer movement, click race fix, double-tap drag, two-finger scroll & right-click, and subtle USB connection dot.
+          - **Windows Receiver** (\`MouseBridge-Receiver.exe\`, **${win_size} bytes** — well under 2 MB): invisible Win32 background app (no console window), low RAM, zero external DLL dependencies, tray icon, USB, Bluetooth and optional PIN-protected Wi-Fi.
+          - **Android App** (\`${APK_FILE}\`, **${apk_size} bytes** — well under 3 MB): touchpad plus PC keyboard, middle-click and horizontal scroll over USB, Bluetooth or Wi-Fi. Update the receiver too.
           - **Scripts**: updated \`install.bat\` and \`uninstall.bat\` with graceful \`--stop\` upgrades and USB-friendly local-subnet firewall rules.
           EOF
           gh release create "${GITHUB_REF_NAME}" \

@@ -36,6 +36,29 @@ static void test_decode_buttons_mask(void) {
     assert(pkt.buttons == MB_BTN_MASK);
 }
 
+static void test_decode_keyboard(void) {
+    uint8_t key[7] = { 5, 0, 0x43, 0x00, MB_MOD_CTRL, 0x00, 0 }; /* Ctrl+C */
+    mb_packet_t pkt;
+    mb_decode_packet(key, &pkt);
+    assert(pkt.type == MB_PKT_KEY);
+    assert(pkt.dx == 'C');
+    assert(pkt.dy == MB_MOD_CTRL);
+
+    uint8_t ch[7] = { 6, 0, 0x3D, 0xD8, 0, 0, 0 }; /* high surrogate 0xD83D */
+    mb_decode_packet(ch, &pkt);
+    assert(pkt.type == MB_PKT_CHAR);
+    assert((uint16_t)pkt.dx == 0xD83D);
+}
+
+static void test_auth(void) {
+    const uint8_t good[7] = { MB_PKT_AUTH, '1', '2', '3', '4', '5', '6' };
+    const uint8_t bad[7] = { MB_PKT_AUTH, '1', '2', '3', '4', '5', '7' };
+    const uint8_t not_auth[7] = { MB_PKT_PING, '1', '2', '3', '4', '5', '6' };
+    assert(mb_auth_ok(good, "123456"));
+    assert(!mb_auth_ok(bad, "123456"));
+    assert(!mb_auth_ok(not_auth, "123456"));
+}
+
 static void test_diff_buttons(void) {
     mb_button_diff_t d = mb_diff_buttons(0, MB_BTN_LEFT);
     assert(d.pressed == MB_BTN_LEFT);
@@ -76,6 +99,8 @@ static void test_usb_matching(void) {
     assert(mb_is_usb_adapter_name("USB NCM Host Device"));
     assert(!mb_is_usb_adapter_name("Intel(R) Wi-Fi 6 AX201"));
     assert(!mb_is_usb_adapter_name("Realtek PCIe GbE Family Controller"));
+    assert(!mb_is_usb_adapter_name("Realtek USB GbE Family Controller"));
+    assert(!mb_is_usb_adapter_name("ASIX USB to Gigabit Ethernet Adapter"));
 }
 
 static void test_discover_request(void) {
@@ -93,6 +118,8 @@ int main(void) {
     test_decode_move();
     test_decode_wheel();
     test_decode_buttons_mask();
+    test_decode_keyboard();
+    test_auth();
     test_diff_buttons();
     test_usb_matching();
     test_discover_request();

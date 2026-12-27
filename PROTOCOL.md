@@ -6,8 +6,8 @@ MouseBridge uses a fixed-size 7-byte packet over every transport. TCP is a byte 
 |---|---|
 | 0 | Packet type |
 | 1 | Button state bitmask for type `2`; `0` for other types |
-| 2–3 | Signed 16-bit little-endian horizontal delta (`dx`) |
-| 4–5 | Signed 16-bit little-endian vertical delta (`dy`) |
+| 2–3 | Signed 16-bit little-endian horizontal delta (`dx`); key code or character for types `5`/`6` |
+| 4–5 | Signed 16-bit little-endian vertical delta (`dy`); modifier mask for type `5` |
 | 6 | Signed 8-bit wheel step delta |
 
 Packet types:
@@ -17,10 +17,13 @@ Packet types:
 - `2` — complete button state bitmask (bit 0 = left, bit 1 = right, bit 2 = middle). Only state transitions emit down/up events. All held buttons are released on disconnect.
 - `3` — vertical wheel delta (`wheel * WHEEL_DELTA`, positive = up, negative = down).
 - `4` — horizontal wheel delta (`wheel * WHEEL_DELTA`, reserved for future gestures).
+- `5` — key tap: `dx` = Windows virtual-key code, `dy` = modifiers (bit 0 Ctrl, 1 Shift, 2 Alt, 3 Win).
+- `6` — text: `dx` = one UTF-16 code unit.
+- `7` — Wi-Fi only, first packet: bytes 1–6 = ASCII PIN. The receiver replies `K` or closes.
 
 ## USB discovery and transport
 
-Current scope is **USB only** (Wi-Fi and Bluetooth are deferred to later releases):
+USB peers are trusted:
 
 1. **ADB reverse over USB (preferred plug-and-play when USB Debugging is on)**
    - The Windows receiver watches `WM_DEVICECHANGE` and silently runs `adb.exe reverse tcp:5000 tcp:5000` (if `adb.exe` is beside the EXE, on `PATH`, or in `%LOCALAPPDATA%\Android\Sdk\platform-tools\`).
@@ -31,3 +34,11 @@ Current scope is **USB only** (Wi-Fi and Bluetooth are deferred to later release
    - The Android app sends `MOUSEBRIDGE_DISCOVER` over UDP port `5001` to the directed subnet broadcast address of USB tethering interfaces (`rndis*`, `usb*`, `ncm*`, `ecm*`, `cdc*`).
    - The Windows receiver checks the sender IP against loopback and active non-Wi-Fi USB network adapter subnets (`Remote NDIS`, `RNDIS`, `USB`, `NCM`, `ECM`, `CDC`, `Android`), ignoring Wi-Fi and LAN requests.
    - It responds with `MOUSEBRIDGE_HERE:<USB_IPv4>:5000`, and the Android app opens TCP port `5000` to that IP.
+
+## Bluetooth
+
+RFCOMM, service UUID `6b1f8c2a-4d3e-4a57-9c1b-7e2a5d90b4f1`. Authentication and encryption are required, so the phone must be paired.
+
+## Wi-Fi
+
+Off until enabled from the tray icon. Peers must be on a local subnet and authenticate with packet `7`; five wrong PINs lock Wi-Fi for 60 seconds. Traffic is **not encrypted**, so use it only on a network you trust.

@@ -35,10 +35,11 @@ jobs:
           /tmp/protocol_test
       - name: Compile invisible Windows receiver (x64)
         run: |
+          x86_64-w64-mingw32-windres -I receiver receiver/app.rc -O coff -o app.res
           x86_64-w64-mingw32-gcc -O2 -Os -Wall -Wextra -Werror -mwindows -s \
-            receiver/main_windows.c \
+            receiver/main_windows.c app.res \
             -o MouseBridge-Receiver.exe \
-            -lws2_32 -liphlpapi -luser32 -ladvapi32 -lkernel32
+            -lws2_32 -liphlpapi -luser32 -ladvapi32 -lshell32 -lkernel32
       - name: Verify standard Windows DLL imports only
         run: |
           x86_64-w64-mingw32-objdump -p MouseBridge-Receiver.exe | grep "DLL Name:"

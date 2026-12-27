@@ -1,6 +1,15 @@
 package com.simbuild.mousebridge
 
 import android.app.Activity
+import android.widget.Toast
+import android.widget.EditText
+import android.text.InputType
+import android.text.InputFilter
+import android.content.pm.PackageManager
+import android.bluetooth.BluetoothManager
+import android.app.AlertDialog
+import android.annotation.SuppressLint
+import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -14,44 +23,26 @@ import android.os.Looper
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.view.WindowInsets
 import android.view.ViewConfiguration
 import android.view.WindowInsetsController
 import android.view.WindowManager
-import java.io.BufferedOutputStream
-import java.io.Closeable
-import java.net.DatagramPacket
-import java.net.DatagramSocket
-import java.net.Inet4Address
-import java.net.InetAddress
-import java.net.InetSocketAddress
-import java.net.NetworkInterface
-import java.net.Socket
-import java.net.SocketTimeoutException
-import java.util.ArrayDeque
-import java.util.concurrent.atomic.AtomicBoolean
+import android.widget.LinearLayout
 import kotlin.math.abs
 import kotlin.math.hypot
 
-private const val TCP_PORT = 5000
-private const val UDP_PORT = 5001
-private const val PACKET_SIZE = 7
 
-private const val PKT_PING = 0
-private const val PKT_MOVE = 1
-private const val PKT_BUTTONS = 2
-private const val PKT_WHEEL = 3
 
 private const val BUTTON_LEFT = 1
 private const val BUTTON_RIGHT = 2
+private const val BUTTON_MIDDLE = 4
+private const val REQUEST_BLUETOOTH = 1
 
-private const val DISCOVER_REQ = "MOUSEBRIDGE_DISCOVER"
-private const val DISCOVER_PREFIX = "MOUSEBRIDGE_HERE:"
-private const val DISCOVER_SUFFIX = ":5000"
 private const val ACTION_USB_STATE = "android.hardware.usb.action.USB_STATE"
 
-private const val CLICK_HOLD_MS = 45L
 private const val DOUBLE_TAP_WINDOW_MS = 260L
-private const val KEEPALIVE_INTERVAL_MS = 3000L
 private const val POINTER_GAIN = 1.35f
 
 private val palettes = arrayOf(
@@ -62,8 +53,13 @@ private val palettes = arrayOf(
 )
 
 class MainActivity : Activity() {
-    private lateinit var bridge: UsbMouseBridge
+    private lateinit var bridge: MouseBridge
     private lateinit var surface: TouchSurface
+    private lateinit var root: LinearLayout
+    private lateinit var typist: Typist
+    private lateinit var imeCatcher: ImeCatcher
+    private lateinit var keyPanel: KeyPanel
+    private var keyboardOpen = false
 
     private var receiverRegistered = false
 
@@ -81,13 +77,42 @@ class MainActivity : Activity() {
         try {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-            bridge = UsbMouseBridge(onConnectionChanged = { connected ->
-                runOnUiThread {
-                    if (::surface.isInitialized) surface.setConnected(connected)
+            bridge = MouseBridge(
+                context = applicationContext,
+                onConnectionChanged = { connected ->
+                    runOnUiThread {
+                        if (::surface.isInitialized) surface.setConnected(connected)
+                    }
+                },
+                onProblem = { message ->
+                    runOnUiThread { Toast.makeText(this, message, Toast.LENGTH_LONG).show() }
                 }
-            })
-            surface = TouchSurface(this, bridge) { color -> applySystemBarColor(color) }
-            setContentView(surface)
+            )
+            typist = Typist(bridge)
+            imeCatcher = ImeCatcher(this, typist)
+            keyPanel = KeyPanel(this, typist).apply {
+                setAccent(palettes[0][1])
+                visibility = View.GONE
+            }
+            surface = TouchSurface(
+                this,
+                bridge,
+                onKeyboardToggle = { setKeyboardOpen(!keyboardOpen) },
+                onLinkTapped = { chooseLink() }
+            ) { colors ->
+                root.setBackgroundColor(colors[0])
+                keyPanel.setAccent(colors[1])
+                applySystemBarColor(colors[0])
+            }
+            root = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(palettes[0][0])
+                addView(surface, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+                addView(keyPanel, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+                addView(imeCatcher, LinearLayout.LayoutParams(1, 1))
+            }
+            applyWindowInsets()
+            setContentView(root)
             surface.post { applySystemBarColor(palettes[0][0]) }
 
             try {
@@ -101,6 +126,7 @@ class MainActivity : Activity() {
             } catch (_: Throwable) {
                 // Reconnect loop continues polling even if the ROM blocks dynamic USB_STATE registration.
             }
+            applyLink(savedLink())
             bridge.start()
         } catch (t: Throwable) {
             val tv = android.widget.TextView(this).apply {
@@ -111,6 +137,138 @@ class MainActivity : Activity() {
             }
             setContentView(tv)
         }
+    }
+
+    private fun savedLink(): LinkConfig {
+        val prefs = getSharedPreferences("link", MODE_PRIVATE)
+        val mode = LinkMode.values().firstOrNull { it.name == prefs.getString("mode", null) } ?: LinkMode.USB
+        return LinkConfig(
+            mode,
+            prefs.getString("host", "").orEmpty(),
+            prefs.getString("pin", "").orEmpty(),
+            prefs.getString("bt", "").orEmpty()
+        )
+    }
+
+    private fun applyLink(config: LinkConfig) {
+        getSharedPreferences("link", MODE_PRIVATE).edit()
+            .putString("mode", config.mode.name)
+            .putString("host", config.host)
+            .putString("pin", config.pin)
+            .putString("bt", config.btAddress)
+            .apply()
+        surface.setLinkLabel(config.mode.label)
+        bridge.configure(config)
+    }
+
+    private fun chooseLink() {
+        AlertDialog.Builder(this)
+            .setTitle("Connect using")
+            .setItems(arrayOf("USB", "Wi-Fi", "Bluetooth")) { _, which ->
+                when (which) {
+                    0 -> applyLink(savedLink().copy(mode = LinkMode.USB))
+                    1 -> askWifi()
+                    else -> askBluetooth()
+                }
+            }
+            .show()
+    }
+
+    private fun askWifi() {
+        val saved = savedLink()
+        val pin = EditText(this).apply {
+            hint = "6-digit PIN from the PC tray icon"
+            inputType = InputType.TYPE_CLASS_NUMBER
+            filters = arrayOf<InputFilter>(InputFilter.LengthFilter(6))
+            setText(saved.pin)
+        }
+        val host = EditText(this).apply {
+            hint = "PC IP address (empty = find automatically)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            setText(saved.host)
+        }
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(48, 16, 48, 0)
+            addView(pin)
+            addView(host)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Wi-Fi")
+            .setView(form)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton("Connect") { _, _ ->
+                applyLink(
+                    saved.copy(
+                        mode = LinkMode.WIFI,
+                        pin = pin.text.toString().trim(),
+                        host = host.text.toString().trim()
+                    )
+                )
+            }
+            .show()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun askBluetooth() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT), REQUEST_BLUETOOTH)
+            return
+        }
+        val adapter = (getSystemService(BLUETOOTH_SERVICE) as BluetoothManager).adapter
+        val devices = if (adapter?.isEnabled == true) adapter.bondedDevices.toList() else emptyList()
+        if (devices.isEmpty()) {
+            Toast.makeText(this, "Turn on Bluetooth and pair your PC first.", Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Choose your PC")
+            .setItems(devices.map { it.name ?: it.address }.toTypedArray()) { _, which ->
+                applyLink(savedLink().copy(mode = LinkMode.BLUETOOTH, btAddress = devices[which].address))
+            }
+            .show()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQUEST_BLUETOOTH && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            askBluetooth()
+        }
+    }
+
+    private fun setKeyboardOpen(open: Boolean) {
+        keyboardOpen = open
+        keyPanel.visibility = if (open) View.VISIBLE else View.GONE
+        if (open) {
+            imeCatcher.showKeyboard()
+        } else {
+            typist.clear()
+            imeCatcher.hideKeyboard()
+        }
+    }
+
+    /** Keeps the touchpad and PC keys above the phone keyboard (Android 15 is edge-to-edge). */
+    @Suppress("DEPRECATION")
+    private fun applyWindowInsets() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        window.setDecorFitsSystemWindows(false)
+        root.setOnApplyWindowInsetsListener { view, insets ->
+            val bars = insets.getInsets(
+                WindowInsets.Type.systemBars() or
+                    WindowInsets.Type.displayCutout() or
+                    WindowInsets.Type.ime()
+            )
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    @Suppress("DEPRECATION")
+    override fun onBackPressed() {
+        if (keyboardOpen) setKeyboardOpen(false) else super.onBackPressed()
     }
 
     override fun onResume() {
@@ -149,8 +307,10 @@ class MainActivity : Activity() {
 
 private class TouchSurface(
     context: Context,
-    private val bridge: UsbMouseBridge,
-    private val onThemeChanged: (Int) -> Unit
+    private val bridge: MouseBridge,
+    private val onKeyboardToggle: () -> Unit,
+    private val onLinkTapped: () -> Unit,
+    private val onThemeChanged: (IntArray) -> Unit
 ) : View(context) {
     private val density = resources.displayMetrics.density
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
@@ -168,6 +328,12 @@ private class TouchSurface(
     private var moved = false
     private var longTriggered = false
     private var themeDotTouched = false
+    private var keyboardTouched = false
+    private var linkTouched = false
+    private var linkLabel = LinkMode.USB.label
+    private var maxFingers = 1
+    private var previousCentroidX: Float? = null
+    private var hWheelRemainder = 0f
     private var multiTouch = false
     private var twoFingerMoved = false
     private var draggingLeft = false
@@ -192,6 +358,11 @@ private class TouchSurface(
         }
     }
 
+    fun setLinkLabel(label: String) {
+        linkLabel = label
+        invalidate()
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val colors = palettes[theme]
@@ -201,6 +372,15 @@ private class TouchSurface(
         val cy = 40f * density
         val outerR = 19f * density
         val innerR = 5.2f * density
+
+        drawKeyboardIcon(canvas, colors[1])
+
+        paint.style = Paint.Style.FILL
+        paint.color = colors[1]
+        paint.alpha = 170
+        paint.textSize = 14f * density
+        paint.textAlign = Paint.Align.CENTER
+        canvas.drawText("$linkLabel ▾", width / 2f, cy + 5f * density, paint)
 
         if (connected) {
             paint.style = Paint.Style.FILL
@@ -221,6 +401,23 @@ private class TouchSurface(
         }
     }
 
+    private fun drawKeyboardIcon(canvas: Canvas, color: Int) {
+        val left = 22f * density
+        val top = 31f * density
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 1.6f * density
+        paint.color = color
+        paint.alpha = 170
+        canvas.drawRoundRect(left, top, left + 28f * density, top + 18f * density, 3f * density, 3f * density, paint)
+        paint.style = Paint.Style.FILL
+        for (row in 0..1) {
+            for (col in 0..3) {
+                canvas.drawCircle(left + (5f + col * 6f) * density, top + (5f + row * 4f) * density, 1.1f * density, paint)
+            }
+        }
+        canvas.drawRect(left + 8f * density, top + 13f * density, left + 20f * density, top + 14.6f * density, paint)
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -237,9 +434,14 @@ private class TouchSurface(
                 moveRemainderX = 0f
                 moveRemainderY = 0f
                 wheelRemainder = 0f
+                hWheelRemainder = 0f
+                previousCentroidX = null
+                maxFingers = 1
 
                 themeDotTouched = event.x >= width - 76f * density && event.y <= 78f * density
-                if (!themeDotTouched) {
+                keyboardTouched = event.x <= 76f * density && event.y <= 78f * density
+                linkTouched = abs(event.x - width / 2f) <= 48f * density && event.y <= 78f * density
+                if (!themeDotTouched && !keyboardTouched && !linkTouched) {
                     val now = event.eventTime
                     val isQuickSecondTap =
                         (now - lastTapUpTime) <= DOUBLE_TAP_WINDOW_MS &&
@@ -271,6 +473,8 @@ private class TouchSurface(
                 }
                 multiTouch = true
                 moved = true
+                maxFingers = maxOf(maxFingers, event.pointerCount)
+                previousCentroidX = centroidX(event)
                 previousCentroidY = centroidY(event)
                 return true
             }
@@ -279,21 +483,35 @@ private class TouchSurface(
                 if (event.pointerCount >= 2 || multiTouch) {
                     cancelLongPressTask()
                     multiTouch = true
-                    val current = centroidY(event)
-                    val previous = previousCentroidY
-                    if (previous != null) {
-                        val deltaY = previous - current
-                        if (abs(deltaY) > touchSlop * 0.2f) {
+                    val currentX = centroidX(event)
+                    val currentY = centroidY(event)
+                    val previousX = previousCentroidX
+                    val previousY = previousCentroidY
+                    if (previousX != null && previousY != null && maxFingers == 2) {
+                        val deltaX = currentX - previousX
+                        val deltaY = previousY - currentY
+                        if (maxOf(abs(deltaX), abs(deltaY)) > touchSlop * 0.2f) {
                             twoFingerMoved = true
                         }
-                        wheelRemainder += deltaY / (30f * density)
+                        // Scroll only along the dominant axis so vertical scrolling never drifts sideways.
+                        if (abs(deltaY) >= abs(deltaX)) {
+                            wheelRemainder += deltaY / (30f * density)
+                        } else {
+                            hWheelRemainder += deltaX / (30f * density)
+                        }
                         val steps = wheelRemainder.toInt()
                         if (steps != 0) {
                             bridge.wheel(steps.coerceIn(-12, 12))
                             wheelRemainder -= steps
                         }
+                        val sideSteps = hWheelRemainder.toInt()
+                        if (sideSteps != 0) {
+                            bridge.horizontalWheel(sideSteps.coerceIn(-12, 12))
+                            hWheelRemainder -= sideSteps
+                        }
                     }
-                    previousCentroidY = current
+                    previousCentroidX = currentX
+                    previousCentroidY = currentY
                     return true
                 }
 
@@ -306,7 +524,7 @@ private class TouchSurface(
                     moved = true
                     cancelLongPressTask()
                 }
-                if (moved && !themeDotTouched && !longTriggered) {
+                if (moved && !themeDotTouched && !keyboardTouched && !linkTouched && !longTriggered) {
                     moveRemainderX += dx * POINTER_GAIN
                     moveRemainderY += dy * POINTER_GAIN
                     val sendX = moveRemainderX.toInt()
@@ -321,6 +539,7 @@ private class TouchSurface(
             }
 
             MotionEvent.ACTION_POINTER_UP -> {
+                previousCentroidX = null
                 previousCentroidY = null
                 return true
             }
@@ -335,12 +554,16 @@ private class TouchSurface(
                     if (themeDotTouched && !moved) {
                         theme = (theme + 1) % palettes.size
                         setBackgroundColor(palettes[theme][0])
-                        onThemeChanged(palettes[theme][0])
+                        onThemeChanged(palettes[theme])
                         invalidate()
-                    } else if (multiTouch && !twoFingerMoved && !themeDotTouched) {
-                        bridge.click(BUTTON_RIGHT)
+                    } else if (keyboardTouched && !moved) {
+                        onKeyboardToggle()
+                    } else if (linkTouched && !moved) {
+                        onLinkTapped()
+                    } else if (multiTouch && !twoFingerMoved && !themeDotTouched && !keyboardTouched && !linkTouched) {
+                        bridge.click(if (maxFingers >= 3) BUTTON_MIDDLE else BUTTON_RIGHT)
                         lastTapUpTime = 0L
-                    } else if (!moved && !multiTouch && !longTriggered && !themeDotTouched) {
+                    } else if (!moved && !multiTouch && !longTriggered && !themeDotTouched && !keyboardTouched && !linkTouched) {
                         bridge.click(BUTTON_LEFT)
                         lastTapUpTime = event.eventTime
                         lastTapX = event.x
@@ -366,6 +589,12 @@ private class TouchSurface(
         return true
     }
 
+    private fun centroidX(event: MotionEvent): Float {
+        var total = 0f
+        for (i in 0 until event.pointerCount) total += event.getX(i)
+        return total / event.pointerCount
+    }
+
     private fun centroidY(event: MotionEvent): Float {
         var total = 0f
         for (i in 0 until event.pointerCount) total += event.getY(i)
@@ -375,416 +604,5 @@ private class TouchSurface(
     private fun cancelLongPressTask() {
         longPressTask?.let(handler::removeCallbacks)
         longPressTask = null
-    }
-}
-
-/**
- * USB-only MouseBridge transport (v1 7-byte packet protocol).
- *
- * Connection order:
- *   1. Loopback 127.0.0.1:5000 (ADB reverse over USB cable; zero Wi-Fi/firewall needed).
- *   2. Directed subnet broadcast on USB tethering interfaces (rndis/usb/ncm/ecm/cdc).
- *
- * All socket I/O runs strictly off the Android UI thread. Rapid move/wheel deltas
- * are coalesced for low latency while button transitions remain ordered.
- */
-private class UsbMouseBridge(
-    private val onConnectionChanged: (Boolean) -> Unit
-) : Closeable {
-    private val running = AtomicBoolean(false)
-    private val wakeupLock = Object()
-    private val sendLock = Object()
-
-    @Volatile private var activeSocket: Socket? = null
-    @Volatile private var connected = false
-    @Volatile private var nudgeRequested = false
-
-    private var pendingDx = 0
-    private var pendingDy = 0
-    private var pendingWheel = 0
-    private val pendingEvents = ArrayDeque<ScheduledEvent>()
-    private var heldButtons = 0
-
-    private var connectionThread: Thread? = null
-    private var senderThread: Thread? = null
-
-    private data class ScheduledEvent(val type: Int, val buttons: Int, val dueAtMs: Long)
-
-    fun start() {
-        if (!running.compareAndSet(false, true)) return
-        connectionThread = Thread(::connectionLoop, "Mouse-USB-Connect").apply {
-            isDaemon = true
-            start()
-        }
-        senderThread = Thread(::senderLoop, "Mouse-USB-Sender").apply {
-            isDaemon = true
-            start()
-        }
-    }
-
-    fun nudge() {
-        synchronized(wakeupLock) {
-            nudgeRequested = true
-            wakeupLock.notifyAll()
-        }
-    }
-
-    fun move(dx: Int, dy: Int) {
-        if (dx == 0 && dy == 0) return
-        synchronized(sendLock) {
-            pendingDx = (pendingDx + dx).coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-            pendingDy = (pendingDy + dy).coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-            sendLock.notifyAll()
-        }
-    }
-
-    fun wheel(steps: Int) {
-        if (steps == 0) return
-        synchronized(sendLock) {
-            pendingWheel = (pendingWheel + steps).coerceIn(-127, 127)
-            sendLock.notifyAll()
-        }
-    }
-
-    fun setLeftButton(pressed: Boolean) {
-        val now = System.currentTimeMillis()
-        synchronized(sendLock) {
-            heldButtons = if (pressed) heldButtons or BUTTON_LEFT else heldButtons and BUTTON_LEFT.inv()
-            pendingEvents.addLast(ScheduledEvent(PKT_BUTTONS, heldButtons, now))
-            sendLock.notifyAll()
-        }
-    }
-
-    fun click(button: Int) {
-        val bit = if (button == BUTTON_RIGHT) BUTTON_RIGHT else BUTTON_LEFT
-        val now = System.currentTimeMillis()
-        synchronized(sendLock) {
-            val downMask = heldButtons or bit
-            val upMask = heldButtons and bit.inv()
-            pendingEvents.addLast(ScheduledEvent(PKT_BUTTONS, downMask, now))
-            pendingEvents.addLast(ScheduledEvent(PKT_BUTTONS, upMask, now + CLICK_HOLD_MS))
-            sendLock.notifyAll()
-        }
-    }
-
-    private fun connectionLoop() {
-        while (running.get()) {
-            var client: Socket? = null
-            try {
-                client = tryConnectAdbLoopback() ?: tryConnectUsbTethering()
-                if (client == null) {
-                    setConnected(false)
-                    sleepInterruptible(900)
-                    continue
-                }
-
-                activeSocket = client
-                resetQueueState()
-                setConnected(true)
-
-                // Stay parked until the PC closes the socket or a write error closes it.
-                client.soTimeout = 1500
-                val input = client.getInputStream()
-                while (running.get() && !client.isClosed) {
-                    try {
-                        if (input.read() == -1) break
-                    } catch (_: SocketTimeoutException) {
-                        // Receiver sends no payload; timeout is expected while idle.
-                    }
-                }
-            } catch (_: Exception) {
-                // Cable unplugged, receiver stopped, or USB mode changed.
-            } finally {
-                setConnected(false)
-                activeSocket = null
-                resetQueueState()
-                try {
-                    client?.close()
-                } catch (_: Exception) {
-                }
-            }
-            if (running.get()) {
-                sleepInterruptible(600)
-            }
-        }
-    }
-
-    private fun tryConnectAdbLoopback(): Socket? {
-        return tryConnectAndProbe(InetAddress.getByName("127.0.0.1"), 250)
-    }
-
-    private fun tryConnectUsbTethering(): Socket? {
-        val host = discoverUsbTetherHost() ?: return null
-        return tryConnectAndProbe(host, 1000)
-    }
-
-    private fun tryConnectAndProbe(host: InetAddress, connectTimeoutMs: Int): Socket? {
-        val s = Socket()
-        return try {
-            s.tcpNoDelay = true
-            s.keepAlive = true
-            s.connect(InetSocketAddress(host, TCP_PORT), connectTimeoutMs)
-            // Send a harmless 7-byte ping and check quickly for immediate EOF
-            // (ADB reverse accepts TCP locally even when the PC receiver isn't running).
-            val ping = ByteArray(PACKET_SIZE)
-            val out = s.getOutputStream()
-            out.write(ping)
-            out.flush()
-            s.soTimeout = 100
-            try {
-                if (s.getInputStream().read() == -1) {
-                    s.close()
-                    return null
-                }
-            } catch (_: SocketTimeoutException) {
-                // Good: receiver stayed open and ignored the ping packet.
-            }
-            s
-        } catch (_: Exception) {
-            try {
-                s.close()
-            } catch (_: Exception) {
-            }
-            null
-        }
-    }
-
-    private fun discoverUsbTetherHost(): InetAddress? {
-        val broadcasts = usbBroadcastAddresses()
-        if (broadcasts.isEmpty()) return null
-        val payload = DISCOVER_REQ.toByteArray(Charsets.US_ASCII)
-
-        return try {
-            DatagramSocket().use { udp ->
-                udp.broadcast = true
-                udp.soTimeout = 500
-                for (target in broadcasts) {
-                    try {
-                        udp.send(DatagramPacket(payload, payload.size, target, UDP_PORT))
-                    } catch (_: Exception) {
-                    }
-                }
-                val buf = ByteArray(128)
-                val resp = DatagramPacket(buf, buf.size)
-                try {
-                    udp.receive(resp)
-                } catch (_: SocketTimeoutException) {
-                    return null
-                }
-                val text = String(resp.data, resp.offset, resp.length, Charsets.US_ASCII).trim()
-                if (!text.startsWith(DISCOVER_PREFIX) || !text.endsWith(DISCOVER_SUFFIX)) {
-                    return null
-                }
-                val ipText = text.removePrefix(DISCOVER_PREFIX).removeSuffix(DISCOVER_SUFFIX)
-                InetAddress.getByName(ipText)
-            }
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    private fun usbBroadcastAddresses(): List<InetAddress> {
-        val result = ArrayList<InetAddress>(2)
-        try {
-            val interfaces = NetworkInterface.getNetworkInterfaces() ?: return result
-            while (interfaces.hasMoreElements()) {
-                val iface = interfaces.nextElement()
-                if (!iface.isUp || iface.isLoopback) continue
-                val name = iface.name.lowercase()
-                val isUsb = name.startsWith("rndis") ||
-                    name.startsWith("usb") ||
-                    name.startsWith("ncm") ||
-                    name.startsWith("ecm") ||
-                    name.startsWith("cdc")
-                if (!isUsb) continue
-                for (addr in iface.interfaceAddresses) {
-                    val inet = addr.address
-                    if (inet is Inet4Address) {
-                        val bcast = addr.broadcast ?: computeBroadcast(inet, addr.networkPrefixLength.toInt())
-                        if (bcast != null) result.add(bcast)
-                    }
-                }
-            }
-        } catch (_: Exception) {
-        }
-        return result
-    }
-
-    private fun computeBroadcast(ip: Inet4Address, prefixLen: Int): InetAddress? {
-        if (prefixLen !in 1..30) return null
-        val bytes = ip.address
-        val ipInt = ((bytes[0].toInt() and 0xFF) shl 24) or
-            ((bytes[1].toInt() and 0xFF) shl 16) or
-            ((bytes[2].toInt() and 0xFF) shl 8) or
-            (bytes[3].toInt() and 0xFF)
-        val mask = (-1) shl (32 - prefixLen)
-        val bcastInt = ipInt or mask.inv()
-        val out = byteArrayOf(
-            ((bcastInt ushr 24) and 0xFF).toByte(),
-            ((bcastInt ushr 16) and 0xFF).toByte(),
-            ((bcastInt ushr 8) and 0xFF).toByte(),
-            (bcastInt and 0xFF).toByte()
-        )
-        return try {
-            InetAddress.getByAddress(out)
-        } catch (_: Exception) {
-            null
-        }
-    }
-
-    private fun senderLoop() {
-        val packet = ByteArray(PACKET_SIZE)
-        var currentSocket: Socket? = null
-        var out: BufferedOutputStream? = null
-        var lastSendAt = 0L
-
-        while (running.get()) {
-            val sock = activeSocket
-            if (sock !== currentSocket) {
-                currentSocket = sock
-                out = try {
-                    sock?.let { BufferedOutputStream(it.getOutputStream(), 256) }
-                } catch (_: Exception) {
-                    null
-                }
-                lastSendAt = System.currentTimeMillis()
-            }
-
-            var dx = 0
-            var dy = 0
-            var wheel = 0
-            var btnEvent: ScheduledEvent? = null
-            var sendPing = false
-
-            synchronized(sendLock) {
-                while (running.get()) {
-                    val now = System.currentTimeMillis()
-                    if (activeSocket == null || out == null) {
-                        sendLock.wait(200)
-                        break
-                    }
-                    val nextDue = pendingEvents.peekFirst()?.dueAtMs
-                    if (nextDue != null && nextDue <= now) {
-                        btnEvent = pendingEvents.removeFirst()
-                        break
-                    }
-                    if (pendingDx != 0 || pendingDy != 0 || pendingWheel != 0) {
-                        dx = pendingDx
-                        dy = pendingDy
-                        wheel = pendingWheel
-                        pendingDx = 0
-                        pendingDy = 0
-                        pendingWheel = 0
-                        break
-                    }
-                    if (now - lastSendAt >= KEEPALIVE_INTERVAL_MS) {
-                        sendPing = true
-                        break
-                    }
-                    val waitMs = if (nextDue != null) {
-                        (nextDue - now).coerceIn(1L, 100L)
-                    } else {
-                        (KEEPALIVE_INTERVAL_MS - (now - lastSendAt)).coerceIn(20L, 500L)
-                    }
-                    sendLock.wait(waitMs)
-                }
-            }
-
-            val stream = out ?: continue
-            val liveSock = currentSocket ?: continue
-            if (liveSock.isClosed || !connected) continue
-
-            try {
-                var wrote = false
-                if (dx != 0 || dy != 0) {
-                    encodePacket(packet, PKT_MOVE, 0, dx, dy, 0)
-                    stream.write(packet)
-                    wrote = true
-                }
-                if (wheel != 0) {
-                    encodePacket(packet, PKT_WHEEL, 0, 0, 0, wheel)
-                    stream.write(packet)
-                    wrote = true
-                }
-                val ev = btnEvent
-                if (ev != null) {
-                    encodePacket(packet, ev.type, ev.buttons, 0, 0, 0)
-                    stream.write(packet)
-                    wrote = true
-                }
-                if (sendPing && !wrote) {
-                    encodePacket(packet, PKT_PING, 0, 0, 0, 0)
-                    stream.write(packet)
-                    wrote = true
-                }
-                if (wrote) {
-                    stream.flush()
-                    lastSendAt = System.currentTimeMillis()
-                }
-            } catch (_: Exception) {
-                try {
-                    liveSock.close()
-                } catch (_: Exception) {
-                }
-            }
-        }
-    }
-
-    private fun encodePacket(out: ByteArray, type: Int, buttons: Int, dx: Int, dy: Int, wheel: Int) {
-        val sx = dx.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-        val sy = dy.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-        val sw = wheel.coerceIn(-127, 127)
-        out[0] = type.toByte()
-        out[1] = buttons.toByte()
-        out[2] = (sx and 0xFF).toByte()
-        out[3] = ((sx ushr 8) and 0xFF).toByte()
-        out[4] = (sy and 0xFF).toByte()
-        out[5] = ((sy ushr 8) and 0xFF).toByte()
-        out[6] = sw.toByte()
-    }
-
-    private fun resetQueueState() {
-        synchronized(sendLock) {
-            pendingDx = 0
-            pendingDy = 0
-            pendingWheel = 0
-            pendingEvents.clear()
-            heldButtons = 0
-            sendLock.notifyAll()
-        }
-    }
-
-    private fun setConnected(value: Boolean) {
-        if (connected != value) {
-            connected = value
-            onConnectionChanged(value)
-        }
-        synchronized(sendLock) { sendLock.notifyAll() }
-    }
-
-    private fun sleepInterruptible(ms: Long) {
-        synchronized(wakeupLock) {
-            if (nudgeRequested) {
-                nudgeRequested = false
-                return
-            }
-            try {
-                wakeupLock.wait(ms)
-            } catch (_: InterruptedException) {
-            }
-            nudgeRequested = false
-        }
-    }
-
-    override fun close() {
-        running.set(false)
-        setConnected(false)
-        resetQueueState()
-        nudge()
-        try {
-            activeSocket?.close()
-        } catch (_: Exception) {
-        }
-        activeSocket = null
     }
 }

@@ -2,9 +2,9 @@
  * MouseBridge USB Receiver for Windows
  *
  * Tiny, invisible (no console window), low-RAM Win32 background server.
- * Transport scope: USB only (ADB reverse over loopback 127.0.0.1 and
- * USB tethering RNDIS/NCM/CDC/ECM adapters). Wi-Fi and Bluetooth are
- * intentionally rejected until later phases.
+ * Transports: USB (ADB reverse or RNDIS/NCM tethering), Bluetooth RFCOMM
+ * (paired devices only) and Wi-Fi (off by default, needs a PIN).
+ * A tray icon turns Wi-Fi on and shows the PIN.
  *
  * Flags:
  *   (none)   Start silently in the background (single-instance).
@@ -20,10 +20,13 @@
 
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <ws2bth.h>
 #include <iphlpapi.h>
 #include <windows.h>
 #include <dbt.h>
 #include <mstcpip.h>
+#include <shellapi.h>
+#include <wincrypt.h>
 #include <stdarg.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -56,6 +59,17 @@
 #define MB_ADB_TIMER_ID    1
 #define MB_ADB_DEBOUNCE_MS 1200
 #define MB_MAX_USB_IFACES  16
+#define MB_WM_TRAY         (WM_APP + 1)
+#define MB_MENU_WIFI       1
+#define MB_MENU_EXIT       2
+#define MB_REG_KEY         L"Software\\MouseBridge"
+#define MB_MAX_PENDING     4
+#define MB_MAX_FAILURES    5
+#define MB_LOCKOUT_MS      60000
+
+/* Same UUID as BT_SERVICE in the Android app. */
+static const GUID MB_BT_SERVICE =
+    { 0x6b1f8c2a, 0x4d3e, 0x4a57, { 0x9c, 0x1b, 0x7e, 0x2a, 0x5d, 0x90, 0xb4, 0xf1 } };
 
 typedef struct usb_iface {
     uint32_t ip_host;
@@ -73,6 +87,14 @@ static SOCKET g_udp_sock = INVALID_SOCKET;
 static CRITICAL_SECTION g_client_cs;
 static SOCKET  g_active_sock = INVALID_SOCKET;
 static uint8_t g_held_buttons = 0;
+static WCHAR   g_high_surrogate = 0;
+static volatile LONG g_wifi_enabled = 0;
+static volatile LONG g_pending_auth = 0;
+static char    g_pin[MB_PIN_LEN + 1];
+static int     g_failures = 0;
+static DWORD   g_locked_at = 0;
+static SOCKET  g_bt_listen = INVALID_SOCKET;
+static UINT    g_taskbar_created = 0;
 
 static void wide_to_ascii(const WCHAR *src, char *dst, size_t dst_cap) {
     if (!dst || dst_cap == 0) return;
@@ -101,7 +123,7 @@ static void enable_dpi_awareness(void) {
     if (set_dpi) set_dpi();
 }
 
-static size_t collect_usb_ifaces(usb_iface_t out[MB_MAX_USB_IFACES]) {
+static size_t collect_ifaces(usb_iface_t out[MB_MAX_USB_IFACES], int usb_only) {
     ULONG buf_len = 16384;
     IP_ADAPTER_ADDRESSES *addrs = NULL;
     DWORD ret = ERROR_BUFFER_OVERFLOW;
@@ -126,13 +148,14 @@ static size_t collect_usb_ifaces(usb_iface_t out[MB_MAX_USB_IFACES]) {
     size_t count = 0;
     for (IP_ADAPTER_ADDRESSES *a = addrs; a && count < MB_MAX_USB_IFACES; a = a->Next) {
         if (a->OperStatus != IfOperStatusUp) continue;
-        if (a->IfType == IF_TYPE_IEEE80211 || a->IfType == IF_TYPE_SOFTWARE_LOOPBACK) continue;
+        if (a->IfType == IF_TYPE_SOFTWARE_LOOPBACK) continue;
+        if (usb_only && a->IfType == IF_TYPE_IEEE80211) continue;
 
         char desc[256];
         char friendly[256];
         wide_to_ascii(a->Description, desc, sizeof(desc));
         wide_to_ascii(a->FriendlyName, friendly, sizeof(friendly));
-        if (!mb_is_usb_adapter_name(desc) && !mb_is_usb_adapter_name(friendly)) continue;
+        if (usb_only && !mb_is_usb_adapter_name(desc) && !mb_is_usb_adapter_name(friendly)) continue;
 
         for (IP_ADAPTER_UNICAST_ADDRESS *u = a->FirstUnicastAddress; u && count < MB_MAX_USB_IFACES; u = u->Next) {
             if (!u->Address.lpSockaddr || u->Address.lpSockaddr->sa_family != AF_INET) continue;
@@ -160,23 +183,29 @@ static size_t collect_usb_ifaces(usb_iface_t out[MB_MAX_USB_IFACES]) {
     return count;
 }
 
-static int resolve_allowed_usb_reply_ip(const struct sockaddr_in *peer, char out_ip[16]) {
-    if (!peer || peer->sin_family != AF_INET) return 0;
+typedef enum { MB_PEER_REJECT, MB_PEER_TRUSTED, MB_PEER_NEEDS_PIN } mb_peer_t;
+
+/* Loopback and USB peers are trusted; other local-subnet peers only when Wi-Fi is on. */
+static mb_peer_t classify_peer(const struct sockaddr_in *peer, char out_ip[16]) {
+    if (!peer || peer->sin_family != AF_INET) return MB_PEER_REJECT;
     uint32_t peer_host = ntohl(peer->sin_addr.s_addr);
     if (mb_is_loopback_ipv4_host(peer_host)) {
         if (out_ip) strcpy(out_ip, "127.0.0.1");
-        return 1;
+        return MB_PEER_TRUSTED;
     }
 
-    usb_iface_t ifaces[MB_MAX_USB_IFACES];
-    size_t n = collect_usb_ifaces(ifaces);
-    for (size_t i = 0; i < n; ++i) {
-        if (mb_ipv4_in_subnet_host(peer_host, ifaces[i].ip_host, ifaces[i].mask_host)) {
-            if (out_ip) strcpy(out_ip, ifaces[i].ip_str);
-            return 1;
+    int wifi = InterlockedCompareExchange(&g_wifi_enabled, 0, 0) != 0;
+    for (int usb_only = 1; usb_only >= (wifi ? 0 : 1); --usb_only) {
+        usb_iface_t ifaces[MB_MAX_USB_IFACES];
+        size_t n = collect_ifaces(ifaces, usb_only);
+        for (size_t i = 0; i < n; ++i) {
+            if (mb_ipv4_in_subnet_host(peer_host, ifaces[i].ip_host, ifaces[i].mask_host)) {
+                if (out_ip) strcpy(out_ip, ifaces[i].ip_str);
+                return usb_only ? MB_PEER_TRUSTED : MB_PEER_NEEDS_PIN;
+            }
         }
     }
-    return 0;
+    return MB_PEER_REJECT;
 }
 
 static void send_mouse_input(DWORD flags, LONG dx, LONG dy, DWORD data) {
@@ -188,6 +217,73 @@ static void send_mouse_input(DWORD flags, LONG dx, LONG dy, DWORD data) {
     in.mi.mouseData = data;
     in.mi.dwFlags = flags;
     SendInput(1, &in, sizeof(in));
+}
+
+static void fill_key(INPUT *in, WORD vk, WORD scan, DWORD flags) {
+    memset(in, 0, sizeof(*in));
+    in->type = INPUT_KEYBOARD;
+    in->ki.wVk = vk;
+    in->ki.wScan = scan;
+    in->ki.dwFlags = flags;
+}
+
+static void fill_vkey(INPUT *in, WORD vk, int up) {
+    DWORD flags = up ? KEYEVENTF_KEYUP : 0;
+    /* Navigation and Windows keys are "extended"; without this they act like numpad keys. */
+    if ((vk >= VK_PRIOR && vk <= VK_DOWN) || vk == VK_INSERT || vk == VK_DELETE || vk == VK_LWIN) {
+        flags |= KEYEVENTF_EXTENDEDKEY;
+    }
+    fill_key(in, vk, (WORD)MapVirtualKeyW(vk, MAPVK_VK_TO_VSC), flags);
+}
+
+/* A whole tap (modifiers down, key, modifiers up) in one call, so no key can stick. */
+static void send_key_tap(WORD vk, unsigned modifiers) {
+    static const struct { unsigned bit; WORD vk; } mods[] = {
+        { MB_MOD_CTRL, VK_CONTROL }, { MB_MOD_SHIFT, VK_SHIFT },
+        { MB_MOD_ALT, VK_MENU }, { MB_MOD_WIN, VK_LWIN }
+    };
+    if (vk == 0 || vk > 0xFE) return;
+
+    INPUT in[10];
+    UINT n = 0;
+    for (int i = 0; i < 4; ++i) {
+        if (modifiers & mods[i].bit) fill_vkey(&in[n++], mods[i].vk, 0);
+    }
+    fill_vkey(&in[n++], vk, 0);
+    fill_vkey(&in[n++], vk, 1);
+    for (int i = 3; i >= 0; --i) {
+        if (modifiers & mods[i].bit) fill_vkey(&in[n++], mods[i].vk, 1);
+    }
+
+    /* Windows ignores injected Win+L, so lock directly. */
+    if (vk == 'L' && modifiers == MB_MOD_WIN) {
+        LockWorkStation();
+        return;
+    }
+    SendInput(n, in, sizeof(INPUT));
+}
+
+static void send_char_locked(WCHAR unit) {
+    if (unit >= 0xD800 && unit <= 0xDBFF) { /* first half of an emoji: wait for the second */
+        g_high_surrogate = unit;
+        return;
+    }
+    WCHAR units[2];
+    int count = 0;
+    if (unit >= 0xDC00 && unit <= 0xDFFF) {
+        if (!g_high_surrogate) return;
+        units[count++] = g_high_surrogate;
+    }
+    units[count++] = unit;
+    g_high_surrogate = 0;
+
+    INPUT in[4];
+    UINT n = 0;
+    for (int i = 0; i < count; ++i) {
+        fill_key(&in[n++], 0, units[i], KEYEVENTF_UNICODE);
+        fill_key(&in[n++], 0, units[i], KEYEVENTF_UNICODE | KEYEVENTF_KEYUP);
+    }
+    SendInput(n, in, sizeof(INPUT));
 }
 
 static void apply_buttons_locked(uint8_t next_buttons) {
@@ -232,6 +328,18 @@ static void dispatch_packet(SOCKET sock, const mb_packet_t *pkt) {
             send_mouse_input(MOUSEEVENTF_HWHEEL, 0, 0, (DWORD)((int32_t)pkt->wheel * WHEEL_DELTA));
         }
         break;
+    case MB_PKT_KEY:
+    case MB_PKT_CHAR:
+        EnterCriticalSection(&g_client_cs);
+        if (g_active_sock == sock) {
+            if (pkt->type == MB_PKT_KEY) {
+                send_key_tap((WORD)pkt->dx, (unsigned)(uint16_t)pkt->dy);
+            } else if (pkt->dx != 0) {
+                send_char_locked((WCHAR)(uint16_t)pkt->dx);
+            }
+        }
+        LeaveCriticalSection(&g_client_cs);
+        break;
     default:
         break;
     }
@@ -262,13 +370,40 @@ static void configure_tcp_client(SOCKET s) {
     WSAIoctl(s, SIO_KEEPALIVE_VALS, &ka, sizeof(ka), NULL, 0, &bytes_returned, NULL, NULL);
 }
 
-static DWORD WINAPI client_thread(LPVOID param) {
-    SOCKET s = (SOCKET)(uintptr_t)param;
+/* Checked under the lock so parallel connections cannot dodge the lockout. */
+static int check_pin(const uint8_t raw[MB_PACKET_SIZE]) {
+    int ok = 0;
+    EnterCriticalSection(&g_client_cs);
+    if (g_failures >= MB_MAX_FAILURES && GetTickCount() - g_locked_at >= MB_LOCKOUT_MS) g_failures = 0;
+    if (g_failures < MB_MAX_FAILURES) {
+        ok = mb_auth_ok(raw, g_pin);
+        if (ok) g_failures = 0;
+        else if (++g_failures == MB_MAX_FAILURES) g_locked_at = GetTickCount();
+    }
+    LeaveCriticalSection(&g_client_cs);
+    return ok;
+}
+
+/* Runs before the client may replace the active one or inject anything. */
+static int authenticate(SOCKET s) {
+    DWORD timeout = 3000;
+    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (const char *)&timeout, sizeof(timeout));
+    uint8_t raw[MB_PACKET_SIZE];
+    if (!recv_exact(s, raw, sizeof(raw)) || !check_pin(raw)) return 0;
+    const char ok = MB_AUTH_OK;
+    if (send(s, &ok, 1, 0) != 1) return 0;
+    timeout = 0;
+    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (const char *)&timeout, sizeof(timeout));
+    return 1;
+}
+
+static void serve_client(SOCKET s) {
     configure_tcp_client(s);
 
     EnterCriticalSection(&g_client_cs);
     SOCKET prev = g_active_sock;
     g_active_sock = s;
+    g_high_surrogate = 0;
     apply_buttons_locked(0);
     LeaveCriticalSection(&g_client_cs);
     if (prev != INVALID_SOCKET && prev != s) {
@@ -292,6 +427,81 @@ static DWORD WINAPI client_thread(LPVOID param) {
     LeaveCriticalSection(&g_client_cs);
 
     closesocket(s);
+}
+
+static DWORD WINAPI client_thread(LPVOID param) {
+    serve_client((SOCKET)(uintptr_t)param);
+    return 0;
+}
+
+static DWORD WINAPI wifi_client_thread(LPVOID param) {
+    SOCKET s = (SOCKET)(uintptr_t)param;
+    int ok = authenticate(s);
+    InterlockedDecrement(&g_pending_auth);
+    if (ok) serve_client(s);
+    else closesocket(s);
+    return 0;
+}
+
+static void start_client(SOCKET c, LPTHREAD_START_ROUTINE routine) {
+    HANDLE th = CreateThread(NULL, 65536, routine, (LPVOID)(uintptr_t)c, 0, NULL);
+    if (th) {
+        CloseHandle(th);
+    } else {
+        if (routine == wifi_client_thread) InterlockedDecrement(&g_pending_auth);
+        closesocket(c);
+    }
+}
+
+static DWORD WINAPI bluetooth_server_thread(LPVOID param) {
+    (void)param;
+    while (InterlockedCompareExchange(&g_running, 1, 1) != 0) {
+        SOCKET ls = socket(AF_BTH, SOCK_STREAM, BTHPROTO_RFCOMM);
+        SOCKADDR_BTH addr;
+        int len = sizeof(addr);
+        ULONG on = TRUE;
+        memset(&addr, 0, sizeof(addr));
+        addr.addressFamily = AF_BTH;
+        addr.port = BT_PORT_ANY;
+
+        if (ls != INVALID_SOCKET
+            /* Only paired devices, over an encrypted link. */
+            && setsockopt(ls, SOL_RFCOMM, SO_BTH_AUTHENTICATE, (const char *)&on, sizeof(on)) == 0
+            && setsockopt(ls, SOL_RFCOMM, SO_BTH_ENCRYPT, (const char *)&on, sizeof(on)) == 0
+            && bind(ls, (struct sockaddr *)&addr, sizeof(addr)) == 0
+            && getsockname(ls, (struct sockaddr *)&addr, &len) == 0
+            && listen(ls, 2) == 0) {
+            CSADDR_INFO info;
+            WSAQUERYSETW service;
+            GUID id = MB_BT_SERVICE;
+            memset(&info, 0, sizeof(info));
+            info.LocalAddr.lpSockaddr = (LPSOCKADDR)&addr;
+            info.LocalAddr.iSockaddrLength = sizeof(addr);
+            info.iSocketType = SOCK_STREAM;
+            info.iProtocol = BTHPROTO_RFCOMM;
+            memset(&service, 0, sizeof(service));
+            service.dwSize = sizeof(service);
+            service.lpszServiceInstanceName = L"MouseBridge";
+            service.lpServiceClassId = &id;
+            service.dwNameSpace = NS_BTH;
+            service.dwNumberOfCsAddrs = 1;
+            service.lpcsaBuffer = &info;
+
+            if (WSASetServiceW(&service, RNRSERVICE_REGISTER, 0) == 0) {
+                g_bt_listen = ls;
+                while (InterlockedCompareExchange(&g_running, 1, 1) != 0) {
+                    SOCKET c = accept(ls, NULL, NULL);
+                    if (c == INVALID_SOCKET) break;
+                    start_client(c, client_thread);
+                }
+                g_bt_listen = INVALID_SOCKET;
+                WSASetServiceW(&service, RNRSERVICE_DELETE, 0);
+            }
+        }
+        if (ls != INVALID_SOCKET) closesocket(ls);
+        /* No adapter, or Bluetooth is off: try again later. */
+        if (WaitForSingleObject(g_stop_event, 10000) != WAIT_TIMEOUT) break;
+    }
     return 0;
 }
 
@@ -329,7 +539,7 @@ static DWORD WINAPI udp_discovery_thread(LPVOID param) {
             continue;
         }
         if (!mb_is_discover_request(buf, (size_t)n)) continue;
-        if (!resolve_allowed_usb_reply_ip(&remote, reply_ip)) continue;
+        if (classify_peer(&remote, reply_ip) == MB_PEER_REJECT) continue;
 
         int rlen = snprintf(reply, sizeof(reply), "%s%s:%d", MB_DISCOVER_PREFIX, reply_ip, MB_TCP_PORT);
         if (rlen > 0 && rlen < (int)sizeof(reply)) {
@@ -373,15 +583,13 @@ static DWORD WINAPI tcp_server_thread(LPVOID param) {
             if (InterlockedCompareExchange(&g_running, 1, 1) == 0) break;
             continue;
         }
-        /* Strict USB-only gate: reject Wi-Fi/LAN/external peers immediately. */
-        if (!resolve_allowed_usb_reply_ip(&peer, NULL)) {
-            closesocket(c);
-            continue;
-        }
-        HANDLE th = CreateThread(NULL, 65536, client_thread, (LPVOID)(uintptr_t)c, 0, NULL);
-        if (th) {
-            CloseHandle(th);
+        mb_peer_t kind = classify_peer(&peer, NULL);
+        if (kind == MB_PEER_TRUSTED) {
+            start_client(c, client_thread);
+        } else if (kind == MB_PEER_NEEDS_PIN && InterlockedIncrement(&g_pending_auth) <= MB_MAX_PENDING) {
+            start_client(c, wifi_client_thread);
         } else {
+            if (kind == MB_PEER_NEEDS_PIN) InterlockedDecrement(&g_pending_auth);
             closesocket(c);
         }
     }
@@ -480,8 +688,96 @@ static DWORD WINAPI adb_watcher_thread(LPVOID param) {
     return 0;
 }
 
+static void load_settings(void) {
+    HKEY key;
+    DWORD wifi = 0, size = sizeof(wifi), pin = 0, pin_size = sizeof(pin);
+    if (RegCreateKeyExW(HKEY_CURRENT_USER, MB_REG_KEY, 0, NULL, 0, KEY_READ | KEY_WRITE, NULL, &key, NULL) != ERROR_SUCCESS) {
+        key = NULL;
+    }
+    if (key) RegQueryValueExW(key, L"WiFi", NULL, NULL, (BYTE *)&wifi, &size);
+    if (!key || RegQueryValueExW(key, L"Pin", NULL, NULL, (BYTE *)&pin, &pin_size) != ERROR_SUCCESS) {
+        HCRYPTPROV rng;
+        if (CryptAcquireContextW(&rng, NULL, NULL, PROV_RSA_FULL, CRYPT_VERIFYCONTEXT)) {
+            if (!CryptGenRandom(rng, sizeof(pin), (BYTE *)&pin)) pin = 0;
+            CryptReleaseContext(rng, 0);
+        }
+        if (pin == 0) wifi = 0; /* no secure randomness: keep Wi-Fi off */
+        else if (key) RegSetValueExW(key, L"Pin", 0, REG_DWORD, (const BYTE *)&pin, sizeof(pin));
+    }
+    if (key) RegCloseKey(key);
+    snprintf(g_pin, sizeof(g_pin), "%06u", (unsigned)(pin % 1000000u));
+    InterlockedExchange(&g_wifi_enabled, wifi != 0 && pin != 0);
+}
+
+static void set_wifi(int enabled) {
+    HKEY key;
+    DWORD value = enabled ? 1 : 0;
+    InterlockedExchange(&g_wifi_enabled, (LONG)value);
+    if (RegOpenKeyExW(HKEY_CURRENT_USER, MB_REG_KEY, 0, KEY_WRITE, &key) == ERROR_SUCCESS) {
+        RegSetValueExW(key, L"WiFi", 0, REG_DWORD, (const BYTE *)&value, sizeof(value));
+        RegCloseKey(key);
+    }
+    if (!enabled) { /* drop whoever is connected, so "off" means off now */
+        EnterCriticalSection(&g_client_cs);
+        if (g_active_sock != INVALID_SOCKET) shutdown(g_active_sock, SD_BOTH);
+        LeaveCriticalSection(&g_client_cs);
+    }
+}
+
+static void add_tray_icon(HWND hwnd) {
+    NOTIFYICONDATAW nid;
+    memset(&nid, 0, sizeof(nid));
+    nid.cbSize = sizeof(nid);
+    nid.hWnd = hwnd;
+    nid.uID = 1;
+    nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
+    nid.uCallbackMessage = MB_WM_TRAY;
+    nid.hIcon = LoadIconW(GetModuleHandleW(NULL), MAKEINTRESOURCEW(1));
+    wcscpy(nid.szTip, L"MouseBridge receiver");
+    Shell_NotifyIconW(NIM_ADD, &nid);
+}
+
+static void remove_tray_icon(HWND hwnd) {
+    NOTIFYICONDATAW nid;
+    memset(&nid, 0, sizeof(nid));
+    nid.cbSize = sizeof(nid);
+    nid.hWnd = hwnd;
+    nid.uID = 1;
+    Shell_NotifyIconW(NIM_DELETE, &nid);
+}
+
+static void show_tray_menu(HWND hwnd) {
+    HMENU menu = CreatePopupMenu();
+    if (!menu) return;
+    int wifi = InterlockedCompareExchange(&g_wifi_enabled, 0, 0) != 0;
+    WCHAR pin_line[40] = L"Wi-Fi PIN: ";
+    size_t at = wcslen(pin_line);
+    for (int i = 0; i < MB_PIN_LEN; ++i) pin_line[at + i] = (WCHAR)g_pin[i];
+    pin_line[at + MB_PIN_LEN] = L'\0';
+
+    AppendMenuW(menu, MF_STRING | (wifi ? MF_CHECKED : 0), MB_MENU_WIFI, L"Allow Wi-Fi");
+    if (wifi) AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, pin_line);
+    AppendMenuW(menu, MF_SEPARATOR, 0, NULL);
+    AppendMenuW(menu, MF_STRING, MB_MENU_EXIT, L"Exit");
+
+    POINT p;
+    GetCursorPos(&p);
+    SetForegroundWindow(hwnd);
+    int choice = (int)TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, hwnd, NULL);
+    DestroyMenu(menu);
+    if (choice == MB_MENU_WIFI) set_wifi(!wifi);
+    else if (choice == MB_MENU_EXIT && g_stop_event) SetEvent(g_stop_event);
+}
+
 static LRESULT CALLBACK hidden_wnd_proc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam) {
+    if (msg == g_taskbar_created && g_taskbar_created != 0) { /* Explorer restarted */
+        add_tray_icon(hwnd);
+        return 0;
+    }
     switch (msg) {
+    case MB_WM_TRAY:
+        if (lParam == WM_RBUTTONUP || lParam == WM_LBUTTONUP) show_tray_menu(hwnd);
+        return 0;
     case WM_DEVICECHANGE:
         if (wParam == DBT_DEVICEARRIVAL || wParam == DBT_DEVNODES_CHANGED) {
             SetTimer(hwnd, MB_ADB_TIMER_ID, MB_ADB_DEBOUNCE_MS, NULL);
@@ -520,6 +816,7 @@ static void shutdown_sockets(void) {
     }
     if (g_tcp_listen != INVALID_SOCKET) closesocket(g_tcp_listen);
     if (g_udp_sock != INVALID_SOCKET) closesocket(g_udp_sock);
+    if (g_bt_listen != INVALID_SOCKET) closesocket(g_bt_listen);
 }
 
 int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int nCmdShow) {
@@ -570,11 +867,16 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int nCmdSh
     wc.hInstance = hInst;
     wc.lpszClassName = MB_WINDOW_CLASS;
     RegisterClassW(&wc);
-    g_msg_hwnd = CreateWindowExW(0, MB_WINDOW_CLASS, L"", 0, 0, 0, 0, 0, HWND_MESSAGE, NULL, hInst, NULL);
+    load_settings();
+    g_taskbar_created = RegisterWindowMessageW(L"TaskbarCreated");
+    /* A hidden top-level window: message-only windows never get device-change broadcasts. */
+    g_msg_hwnd = CreateWindowExW(0, MB_WINDOW_CLASS, L"", WS_POPUP, 0, 0, 0, 0, NULL, NULL, hInst, NULL);
+    if (g_msg_hwnd) add_tray_icon(g_msg_hwnd);
 
     HANDLE th_tcp = CreateThread(NULL, 65536, tcp_server_thread, NULL, 0, NULL);
     HANDLE th_udp = CreateThread(NULL, 65536, udp_discovery_thread, NULL, 0, NULL);
     HANDLE th_adb = CreateThread(NULL, 65536, adb_watcher_thread, NULL, 0, NULL);
+    HANDLE th_bt = CreateThread(NULL, 65536, bluetooth_server_thread, NULL, 0, NULL);
 
     /* Wait for either stop event or window messages (USB device arrival). */
     MSG msg;
@@ -593,17 +895,21 @@ int WINAPI WinMain(HINSTANCE hInst, HINSTANCE hPrev, LPSTR lpCmdLine, int nCmdSh
 
     shutdown_sockets();
 
-    HANDLE threads[3];
+    HANDLE threads[4];
     DWORD tcount = 0;
     if (th_tcp) threads[tcount++] = th_tcp;
     if (th_udp) threads[tcount++] = th_udp;
     if (th_adb) threads[tcount++] = th_adb;
+    if (th_bt) threads[tcount++] = th_bt;
     if (tcount > 0) {
         WaitForMultipleObjects(tcount, threads, TRUE, 3000);
         for (DWORD i = 0; i < tcount; ++i) CloseHandle(threads[i]);
     }
 
-    if (g_msg_hwnd) DestroyWindow(g_msg_hwnd);
+    if (g_msg_hwnd) {
+        remove_tray_icon(g_msg_hwnd);
+        DestroyWindow(g_msg_hwnd);
+    }
     WSACleanup();
     CloseHandle(g_adb_event);
     CloseHandle(g_stop_event);

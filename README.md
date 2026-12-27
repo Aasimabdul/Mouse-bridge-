@@ -1,6 +1,6 @@
 # Mouse
 
-A minimal, low-latency Android touchpad with an invisible, sub-2 MB Windows USB receiver — designed for a plug-and-play experience over USB first (Bluetooth and Wi-Fi planned next).
+A minimal, low-latency Android touchpad with an invisible, sub-2 MB Windows USB receiver — designed for a plug-and-play experience over USB first (Bluetooth and Wi-Fi too).
 
 ## Size & resource targets
 
@@ -14,8 +14,23 @@ A minimal, low-latency Android touchpad with an invisible, sub-2 MB Windows USB 
 - **Double-tap & hold/move**: left-button drag-and-drop.
 - **Long-press**: right-click (with subtle haptic pulse).
 - **Two-finger tap**: right-click.
-- **Two-finger move**: vertical scroll.
+- **Two-finger move**: vertical or horizontal scroll.
+- **Three-finger tap**: middle-click.
+- **Keyboard icon (top left)**: opens the keyboard.
 - **Corner dot**: cycles color theme on tap. Hollow/dim = waiting for USB receiver; solid glowing = connected.
+
+## Bluetooth and Wi-Fi
+
+Tap the label at the top of the app to choose USB, Wi-Fi or Bluetooth.
+
+- **Bluetooth**: pair the phone and PC in their settings, then pick the PC in the app.
+- **Wi-Fi**: click the tray icon on the PC, tick **Allow Wi-Fi**, and enter the PIN in the app. Run `install.bat` as Administrator once for the firewall rules. Wi-Fi typing is not encrypted: use only trusted networks, never public Wi-Fi.
+
+## Keyboard
+
+Tap the keyboard icon to type on the PC with your phone's own keyboard. The extra panel adds Esc, Tab, Ctrl, Alt, Shift, Win, arrows, Home/End, PgUp/PgDn, Delete, F1–F12 and common shortcuts (Copy, Paste, Undo, Alt+Tab, Desktop, Lock). Ctrl/Alt/Shift/Win apply to the next key only. Back closes the keyboard.
+
+Keyboard support needs the app **and** the Windows receiver from the same version. Windows does not let the receiver type into apps running as Administrator, and Ctrl+Alt+Del cannot be sent.
 
 ## USB plug-and-play setup (Phase 1: USB only)
 
@@ -32,10 +47,11 @@ A minimal, low-latency Android touchpad with an invisible, sub-2 MB Windows USB 
 Windows receiver (MinGW-w64):
 
 ```sh
+x86_64-w64-mingw32-windres -I receiver receiver/app.rc -O coff -o app.res
 x86_64-w64-mingw32-gcc -O2 -Os -Wall -Wextra -Werror -mwindows -s \
-  receiver/main_windows.c \
+  receiver/main_windows.c app.res \
   -o MouseBridge-Receiver.exe \
-  -lws2_32 -liphlpapi -luser32 -ladvapi32 -lkernel32
+  -lws2_32 -liphlpapi -luser32 -ladvapi32 -lshell32 -lkernel32
 ```
 
 Protocol unit tests:
@@ -55,5 +71,4 @@ gradle --no-daemon assembleRelease
 
 See [PROTOCOL.md](PROTOCOL.md) for the fixed 7-byte packet format.
 
-- Phase 1 (current): USB only (ADB reverse + USB tethering).
-- Planned: Bluetooth HID/RFCOMM and Wi-Fi transport modes.
+- USB (ADB reverse or tethering), Bluetooth RFCOMM, and PIN-protected Wi-Fi.

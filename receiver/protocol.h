@@ -17,6 +17,16 @@
 #define MB_PKT_BUTTONS 2
 #define MB_PKT_WHEEL   3
 #define MB_PKT_HWHEEL  4
+#define MB_PKT_KEY     5  /* dx = Windows virtual-key code, dy = modifier mask */
+#define MB_PKT_CHAR    6  /* dx = one UTF-16 code unit */
+#define MB_PKT_AUTH    7  /* Wi-Fi only, first packet: bytes 1-6 = PIN digits */
+#define MB_PIN_LEN     6
+#define MB_AUTH_OK     'K'
+
+#define MB_MOD_CTRL    (1u << 0)
+#define MB_MOD_SHIFT   (1u << 1)
+#define MB_MOD_ALT     (1u << 2)
+#define MB_MOD_WIN     (1u << 3)
 
 #define MB_BTN_LEFT    (1u << 0)
 #define MB_BTN_RIGHT   (1u << 1)
@@ -96,6 +106,11 @@ static inline int mb_ascii_contains_ci(const char *haystack, const char *needle)
 
 static inline int mb_is_usb_adapter_name(const char *name) {
     if (!name || !*name) return 0;
+    /* Wired LAN dongles also say "USB"; their peers must never be able to type on this PC. */
+    if (mb_ascii_contains_ci(name, "gbe")
+        || mb_ascii_contains_ci(name, "gigabit")
+        || mb_ascii_contains_ci(name, "10/100")
+        || mb_ascii_contains_ci(name, "fast ethernet")) return 0;
     return mb_ascii_contains_ci(name, "rndis")
         || mb_ascii_contains_ci(name, "remote ndis")
         || mb_ascii_contains_ci(name, "usb")
@@ -103,6 +118,13 @@ static inline int mb_is_usb_adapter_name(const char *name) {
         || mb_ascii_contains_ci(name, "ecm")
         || mb_ascii_contains_ci(name, "cdc")
         || mb_ascii_contains_ci(name, "android");
+}
+
+static inline int mb_auth_ok(const uint8_t raw[MB_PACKET_SIZE], const char pin[MB_PIN_LEN]) {
+    unsigned diff = 0;
+    if (raw[0] != MB_PKT_AUTH) return 0;
+    for (int i = 0; i < MB_PIN_LEN; ++i) diff |= (unsigned)(raw[1 + i] ^ (uint8_t)pin[i]);
+    return diff == 0;
 }
 
 static inline int mb_is_discover_request(const uint8_t *data, size_t len) {
