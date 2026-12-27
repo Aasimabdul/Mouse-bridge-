@@ -4,9 +4,18 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "New tag for this release"
+        required: true
+        default: "v0.4.0"
 
 permissions:
   contents: write
+
+env:
+  TAG: ${{ inputs.version || github.ref_name }}
 
 jobs:
   release:
@@ -27,7 +36,7 @@ jobs:
           cargo build --release --locked --target x86_64-pc-windows-gnu --manifest-path receiver/Cargo.toml
           cp receiver/target/x86_64-pc-windows-gnu/release/Bridge-Receiver.exe .
           test "$(stat -c%s Bridge-Receiver.exe)" -lt 2000000
-          zip "Bridge-Windows-${GITHUB_REF_NAME}.zip" Bridge-Receiver.exe install.bat uninstall.bat
+          zip "Bridge-Windows-${TAG}.zip" Bridge-Receiver.exe install.bat uninstall.bat
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -50,7 +59,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          tag="${GITHUB_REF_NAME}"
+          tag="${TAG}"
           src=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
           test -n "$src" || { echo "APK not found"; exit 1; }
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
@@ -101,8 +110,9 @@ jobs:
           Install \`${APK_FILE}\` on the phone. On the PC, extract the zip and run \`install.bat\`.
           If the old app is installed, uninstall it first.
           EOF
-          gh release create "${GITHUB_REF_NAME}" \
-            "Bridge-Windows-${GITHUB_REF_NAME}.zip" \
+          gh release create "${TAG}" \
+            --target "${GITHUB_SHA}" \
+            "Bridge-Windows-${TAG}.zip" \
             "$APK_FILE" \
-            --title "Bridge ${GITHUB_REF_NAME}" \
+            --title "Bridge ${TAG}" \
             --notes-file /tmp/release_notes.md
