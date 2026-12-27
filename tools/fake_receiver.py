@@ -12,7 +12,7 @@ import threading
 
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-KEY = b"DEMO123456789ABC"
+KEY = b"DEM0123456789ABC"
 
 
 def exactly(client, count):

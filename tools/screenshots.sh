@@ -51,7 +51,7 @@ sleep 3
 tap "Enter IP"
 adb shell input text 10.0.2.2
 tap "OK"
-adb shell input text DEMO123456789ABC
+adb shell input text DEM0123456789ABC
 tap "OK"
 sleep 5
 shot wifi-connected
