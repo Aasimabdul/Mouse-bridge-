@@ -21,6 +21,7 @@ tap "More"
 shot more
 tap "Keyboard"
 shot keyboard
+adb shell dumpsys input_method | grep -q "mInputShown=true"   # phone keyboard is up
 adb shell input text hello
 sleep 3
 tap "More"

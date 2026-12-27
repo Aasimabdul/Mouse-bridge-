@@ -145,8 +145,21 @@ internal class ImeCatcher(context: Context, private val typist: Typist) : View(c
         isFocusableInTouchMode = true
     }
 
+    private var wanted = false
+
     fun showKeyboard() {
+        wanted = true
         requestFocus()
+        // A closing menu still owns the window focus; if so, wait for it to come back.
+        if (hasWindowFocus()) openIme()
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (hasWindowFocus && wanted) openIme()
+    }
+
+    private fun openIme() {
         post {
             val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             imm.showSoftInput(this, InputMethodManager.SHOW_IMPLICIT)
@@ -154,6 +167,7 @@ internal class ImeCatcher(context: Context, private val typist: Typist) : View(c
     }
 
     fun hideKeyboard() {
+        wanted = false
         val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.hideSoftInputFromWindow(windowToken, 0)
         clearFocus()
