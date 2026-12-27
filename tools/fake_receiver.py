@@ -14,6 +14,8 @@ def serve(client):
         data += chunk
         while len(data) >= 7:
             packet, data = data[:7], data[7:]
+            if packet[0] == 8:  # HELLO: reply with the PC name
+                client.sendall(b"N\x07DEMO-PC")
             if packet[0]:
                 print(packet.hex(), flush=True)
 

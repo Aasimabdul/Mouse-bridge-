@@ -233,7 +233,8 @@ internal class KeyPanel(context: Context, private val typist: Typist) : LinearLa
     private val density = resources.displayMetrics.density
     private val keys = ArrayList<TextView>()
     private val modifierKeys = HashMap<Int, TextView>()
-    private var accent = 0
+    private var ink = 0
+    private var keyColor = 0
 
     init {
         orientation = VERTICAL
@@ -292,10 +293,11 @@ internal class KeyPanel(context: Context, private val typist: Typist) : LinearLa
         typist.onModifiersChanged = { active -> paintKeys(active) }
     }
 
-    fun setAccent(color: Int) {
-        accent = color
-        paintKeys(0)
+    fun setColors(text: Int, key: Int) {
+        ink = text
+        keyColor = key
         typist.clear()
+        paintKeys(0)
     }
 
     private fun dp(value: Int) = (value * density).toInt()
@@ -355,9 +357,9 @@ internal class KeyPanel(context: Context, private val typist: Typist) : LinearLa
             val selected = key in active
             key.background = GradientDrawable().apply {
                 cornerRadius = 8 * density
-                setColor(if (selected) accent else (accent and 0x00FFFFFF) or 0x22000000)
+                setColor(if (selected) ink else keyColor)
             }
-            key.setTextColor(if (selected) 0xFF000000.toInt() else accent)
+            key.setTextColor(if (selected) keyColor else ink)
         }
     }
 }

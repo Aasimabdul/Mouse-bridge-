@@ -31,13 +31,15 @@ private const val PKT_HWHEEL = 4
 private const val PKT_KEY = 5
 private const val PKT_CHAR = 6
 private const val PKT_AUTH = 7
+private const val PKT_HELLO = 8
 private const val AUTH_OK = 'K'.code
+private const val NAME_REPLY = 'N'.code
 private const val MAX_QUEUED_EVENTS = 2048
 
 private const val BUTTON_LEFT = 1
 private const val DISCOVER_REQ = "MOUSEBRIDGE_DISCOVER"
 private const val DISCOVER_PREFIX = "MOUSEBRIDGE_HERE:"
-private const val DISCOVER_SUFFIX = ":5000"
+private const val DISCOVER_PORT_FIELD = "5000"
 private const val CLICK_HOLD_MS = 45L
 private const val KEEPALIVE_INTERVAL_MS = 3000L
 
@@ -49,8 +51,12 @@ internal data class LinkConfig(
     val mode: LinkMode = LinkMode.USB,
     val host: String = "",
     val pin: String = "",
-    val btAddress: String = ""
+    val btAddress: String = "",
+    val pcName: String = ""
 )
+
+/** A PC that answered Wi-Fi or USB discovery. */
+internal data class Pc(val name: String, val address: String)
 
 /** One open connection to the PC, whichever radio or cable carries it. */
 private class Link(
@@ -78,6 +84,7 @@ private class Link(
 internal class MouseBridge(
     private val context: Context,
     private val onConnectionChanged: (Boolean) -> Unit,
+    private val onPcName: (String) -> Unit,
     private val onProblem: (String) -> Unit
 ) : Closeable, KeySink {
     private val running = AtomicBoolean(false)
@@ -214,11 +221,14 @@ internal class MouseBridge(
                 resetQueueState()
                 activeLink = link
                 setConnected(true)
+                queueKeyboard(PKT_HELLO, 0, 0) // ask the PC for its name
 
                 // Stay parked until the PC closes the link or a write error closes it.
                 while (running.get() && !link.closed) {
                     try {
-                        if (link.input.read() == -1) break
+                        val reply = link.input.read()
+                        if (reply == -1) break
+                        if (reply == NAME_REPLY) readName(link.input)?.let(onPcName)
                     } catch (_: SocketTimeoutException) {
                         // The PC sends nothing while idle.
                     }
@@ -235,6 +245,22 @@ internal class MouseBridge(
         }
     }
 
+    private fun readName(input: InputStream): String? {
+        val length = input.read()
+        if (length <= 0) return null
+        val bytes = ByteArray(length)
+        var got = 0
+        while (got < length) {
+            val n = input.read(bytes, got, length - got)
+            if (n < 0) return null
+            got += n
+        }
+        return String(bytes, Charsets.UTF_8)
+    }
+
+    /** PCs on this Wi-Fi network that have Wi-Fi allowed. Blocks for about a second. */
+    fun findPcs(): List<Pc> = discover(usbOnly = false)
+
     private fun open(target: LinkConfig): Link? = when (target.mode) {
         LinkMode.USB -> openUsb()
         LinkMode.WIFI -> openWifi(target)
@@ -243,8 +269,8 @@ internal class MouseBridge(
 
     private fun openUsb(): Link? {
         openTcp(InetAddress.getByName("127.0.0.1"), 250)?.let { return it }
-        val host = discover(usbOnly = true) ?: return null
-        return openTcp(host, 1000)
+        val pc = discover(usbOnly = true).firstOrNull() ?: return null
+        return openTcp(InetAddress.getByName(pc.address), 1000)
     }
 
     private fun openTcp(host: InetAddress, connectTimeoutMs: Int): Link? {
@@ -279,7 +305,11 @@ internal class MouseBridge(
         val host = if (target.host.isNotBlank()) {
             InetAddress.getByName(target.host)
         } else {
-            discover(usbOnly = false) ?: return null
+            val found = discover(usbOnly = false)
+            val pc = found.firstOrNull { it.name == target.pcName }
+                ?: found.firstOrNull().takeIf { target.pcName.isBlank() }
+                ?: return null
+            InetAddress.getByName(pc.address)
         }
         val s = Socket()
         connecting = s
@@ -295,7 +325,7 @@ internal class MouseBridge(
             if (s.getInputStream().read() != AUTH_OK) {
                 // Stop retrying, or repeated wrong PINs would lock Wi-Fi on the PC.
                 rejected = target
-                onProblem("PC refused the connection. Check the PIN and that Wi-Fi is allowed (tray icon).")
+                onProblem("PC refused the connection. Check the PIN and that Wi-Fi is allowed (Bridge tray icon).")
                 s.close()
                 return null
             }
@@ -336,38 +366,42 @@ internal class MouseBridge(
         }
     }
 
-    private fun discover(usbOnly: Boolean): InetAddress? {
+    private fun discover(usbOnly: Boolean): List<Pc> {
         val broadcasts = broadcastAddresses(usbOnly)
-        if (broadcasts.isEmpty()) return null
+        if (broadcasts.isEmpty()) return emptyList()
         val payload = DISCOVER_REQ.toByteArray(Charsets.US_ASCII)
+        val found = LinkedHashMap<String, Pc>()
 
-        return try {
+        try {
             DatagramSocket().use { udp ->
                 udp.broadcast = true
-                udp.soTimeout = 500
+                udp.soTimeout = 300
                 for (target in broadcasts) {
                     try {
                         udp.send(DatagramPacket(payload, payload.size, target, UDP_PORT))
                     } catch (_: Exception) {
                     }
                 }
-                val buf = ByteArray(128)
-                val resp = DatagramPacket(buf, buf.size)
-                try {
-                    udp.receive(resp)
-                } catch (_: SocketTimeoutException) {
-                    return null
+                // Several PCs may answer, so keep listening for a moment.
+                val end = System.currentTimeMillis() + 900
+                while (System.currentTimeMillis() < end) {
+                    val response = DatagramPacket(ByteArray(256), 256)
+                    try {
+                        udp.receive(response)
+                    } catch (_: SocketTimeoutException) {
+                        if (found.isNotEmpty()) break
+                        continue
+                    }
+                    val text = String(response.data, 0, response.length, Charsets.UTF_8).trim()
+                    if (!text.startsWith(DISCOVER_PREFIX)) continue
+                    val parts = text.removePrefix(DISCOVER_PREFIX).split(":", limit = 3)
+                    if (parts.size < 2 || parts[1] != DISCOVER_PORT_FIELD) continue
+                    found[parts[0]] = Pc(parts.getOrElse(2) { parts[0] }, parts[0])
                 }
-                val text = String(resp.data, resp.offset, resp.length, Charsets.US_ASCII).trim()
-                if (!text.startsWith(DISCOVER_PREFIX) || !text.endsWith(DISCOVER_SUFFIX)) {
-                    return null
-                }
-                val ipText = text.removePrefix(DISCOVER_PREFIX).removeSuffix(DISCOVER_SUFFIX)
-                InetAddress.getByName(ipText)
             }
         } catch (_: Exception) {
-            null
         }
+        return found.values.toList()
     }
 
     private fun broadcastAddresses(usbOnly: Boolean): List<InetAddress> {

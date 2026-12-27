@@ -15,26 +15,19 @@ jobs:
       - name: Check out tag
         uses: actions/checkout@v4
 
-      - name: Install MinGW-w64
+      - name: Install Windows toolchain
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq gcc-mingw-w64-x86-64
+          rustup target add x86_64-pc-windows-gnu
 
-      - name: Run receiver protocol unit tests
+      - name: Build and package the Windows receiver
         run: |
-          gcc -O2 -Wall -Wextra -Werror receiver/protocol_test.c -o /tmp/protocol_test
-          /tmp/protocol_test
-
-      - name: Build Windows receiver (< 2 MB)
-        run: |
-          x86_64-w64-mingw32-windres -I receiver receiver/app.rc -O coff -o app.res
-          x86_64-w64-mingw32-gcc -O2 -Os -Wall -Wextra -Werror -mwindows -s \
-            receiver/main_windows.c app.res \
-            -o MouseBridge-Receiver.exe \
-            -lws2_32 -liphlpapi -luser32 -ladvapi32 -lshell32 -lkernel32
-          size=$(stat -c%s MouseBridge-Receiver.exe)
-          echo "Windows receiver size: ${size} bytes"
-          test "$size" -lt 2000000 || { echo "Receiver must be smaller than 2 MB."; exit 1; }
+          cargo test --locked --manifest-path receiver/Cargo.toml
+          cargo build --release --locked --target x86_64-pc-windows-gnu --manifest-path receiver/Cargo.toml
+          cp receiver/target/x86_64-pc-windows-gnu/release/Bridge-Receiver.exe .
+          test "$(stat -c%s Bridge-Receiver.exe)" -lt 2000000
+          zip "Bridge-Windows-${GITHUB_REF_NAME}.zip" Bridge-Receiver.exe install.bat uninstall.bat
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -62,7 +55,7 @@ jobs:
           test -n "$src" || { echo "APK not found"; exit 1; }
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name zipalign | sort -V | tail -n 1)
-          out="Mouse-${tag}.apk"
+          out="Bridge-${tag}.apk"
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
             echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.jks
             "$ZIPALIGN" -f -p 4 "$src" /tmp/aligned.apk
@@ -73,14 +66,14 @@ jobs:
               --key-pass "pass:${ANDROID_KEY_PASSWORD}" \
               --out "$out" /tmp/aligned.apk
           else
-            out="Mouse-${tag}-test-signed.apk"
+            out="Bridge-${tag}-test-signed.apk"
             keytool -genkeypair -v \
               -keystore /tmp/test.jks \
               -storepass android \
               -keypass android \
               -alias mousebridge \
               -keyalg RSA -keysize 2048 -validity 3650 \
-              -dname "CN=MouseBridge,O=SimBuild,C=US"
+              -dname "CN=Bridge,O=SimBuild,C=US"
             "$ZIPALIGN" -f -p 4 "$src" /tmp/aligned.apk
             "$APKSIGNER" sign \
               --ks /tmp/test.jks \
@@ -98,20 +91,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          win_size=$(stat -c%s MouseBridge-Receiver.exe)
-          apk_size=$(stat -c%s "$APK_FILE")
           cat <<EOF > /tmp/release_notes.md
-          USB-first release (\`${GITHUB_REF_NAME}\`):
+          **Bridge** turns an Android phone into a mouse and keyboard for Windows.
 
-          - **Windows Receiver** (\`MouseBridge-Receiver.exe\`, **${win_size} bytes** — well under 2 MB): invisible Win32 background app (no console window), low RAM, zero external DLL dependencies, tray icon, USB, Bluetooth and optional PIN-protected Wi-Fi.
-          - **Android App** (\`${APK_FILE}\`, **${apk_size} bytes** — well under 3 MB): touchpad plus PC keyboard, middle-click and horizontal scroll over USB, Bluetooth or Wi-Fi. Update the receiver too.
-          - **Scripts**: updated \`install.bat\` and \`uninstall.bat\` with graceful \`--stop\` upgrades and USB-friendly local-subnet firewall rules.
+          - Full-screen touchpad, PC keyboard, dark and light themes
+          - USB, Wi-Fi (PIN protected, unencrypted) and Bluetooth
+          - Windows receiver rewritten in Rust, with a tray icon and auto start
+
+          Install \`${APK_FILE}\` on the phone. On the PC, extract the zip and run \`install.bat\`.
+          If the old app is installed, uninstall it first.
           EOF
           gh release create "${GITHUB_REF_NAME}" \
-            MouseBridge-Receiver.exe \
+            "Bridge-Windows-${GITHUB_REF_NAME}.zip" \
             "$APK_FILE" \
-            install.bat \
-            uninstall.bat \
-            --title "MouseBridge ${GITHUB_REF_NAME}" \
-            --notes-file /tmp/release_notes.md \
-            --generate-notes
+            --title "Bridge ${GITHUB_REF_NAME}" \
+            --notes-file /tmp/release_notes.md

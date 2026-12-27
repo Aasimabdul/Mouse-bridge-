@@ -1,33 +1,48 @@
 @echo off
 setlocal
-set "DEST=%APPDATA%\MouseBridge"
-set "SOURCE=%~dp0MouseBridge-Receiver.exe"
-set "TARGET=%DEST%\MouseBridge-Receiver.exe"
+if "%~1"=="firewall" goto firewall
+set "DEST=%APPDATA%\Bridge"
+set "SOURCE=%~dp0Bridge-Receiver.exe"
+set "TARGET=%DEST%\Bridge-Receiver.exe"
 if not exist "%SOURCE%" (
-  echo MouseBridge-Receiver.exe is missing.
-  echo Place MouseBridge-Receiver.exe beside this script and run again.
+  echo Bridge-Receiver.exe is missing. Extract the whole zip and run again.
   pause
   exit /b 1
 )
-if exist "%TARGET%" (
-  "%TARGET%" --stop >nul 2>&1
-  timeout /t 1 /nobreak >nul
-  taskkill /f /im MouseBridge-Receiver.exe >nul 2>&1
-)
+
+rem Remove the older MouseBridge receiver.
+taskkill /f /im MouseBridge-Receiver.exe >nul 2>&1
+reg delete "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v MouseBridge /f >nul 2>&1
+
+if exist "%TARGET%" "%TARGET%" --stop >nul 2>&1
+timeout /t 1 /nobreak >nul
+taskkill /f /im Bridge-Receiver.exe >nul 2>&1
 if not exist "%DEST%" mkdir "%DEST%"
 copy /Y "%SOURCE%" "%TARGET%" >nul || (
-  echo Failed to copy MouseBridge-Receiver.exe.
+  echo Could not copy Bridge-Receiver.exe.
   pause
   exit /b 1
 )
-rem Replace old rules so USB tethering works even if Windows sets the USB link to Public.
-rem The receiver itself rejects Wi-Fi, LAN, and non-USB peers in software.
-netsh advfirewall firewall delete rule name="MouseBridge-TCP" >nul 2>&1
-netsh advfirewall firewall delete rule name="MouseBridge-UDP" >nul 2>&1
-netsh advfirewall firewall add rule name="MouseBridge-TCP" dir=in action=allow program="%TARGET%" protocol=TCP localport=5000 remoteip=localsubnet profile=private,public >nul 2>&1
-netsh advfirewall firewall add rule name="MouseBridge-UDP" dir=in action=allow program="%TARGET%" protocol=UDP localport=5001 remoteip=localsubnet profile=private,public >nul 2>&1
-reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v MouseBridge /t REG_SZ /d "\"%TARGET%\"" /f >nul
+reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\Run" /v Bridge /t REG_SZ /d "\"%TARGET%\"" /f >nul
+
+echo.
+echo Wi-Fi typing is not encrypted. Allow it only for a home network you trust.
+choice /c YN /t 30 /d N /m "Allow Wi-Fi connection"
+if errorlevel 2 goto start
+set "SELF=%~f0"
+echo Allow the Windows prompt to open the firewall for your local network.
+powershell -NoProfile -Command "Start-Process -Verb RunAs -Wait -FilePath $env:SELF -ArgumentList 'firewall'"
+"%TARGET%" --wifi-on
+
+:start
 start "" "%TARGET%"
-echo MouseBridge USB Receiver installed and running silently in the background.
-echo Note: ADB reverse over USB requires no firewall rule. USB tethering firewall rules require running as Administrator once.
-pause
+echo Bridge is running and will start automatically with Windows.
+timeout /t 5 >nul
+exit /b 0
+
+:firewall
+set "TARGET=%APPDATA%\Bridge\Bridge-Receiver.exe"
+for %%N in (MouseBridge-TCP MouseBridge-UDP Bridge-TCP Bridge-UDP) do netsh advfirewall firewall delete rule name="%%N" >nul 2>&1
+netsh advfirewall firewall add rule name="Bridge-TCP" dir=in action=allow program="%TARGET%" protocol=TCP localport=5000 remoteip=localsubnet >nul
+netsh advfirewall firewall add rule name="Bridge-UDP" dir=in action=allow program="%TARGET%" protocol=UDP localport=5001 remoteip=localsubnet >nul
+exit /b 0

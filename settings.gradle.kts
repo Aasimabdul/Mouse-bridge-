@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "MouseBridge"
+rootProject.name = "Bridge"
 include(":app")

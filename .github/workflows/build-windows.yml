@@ -3,17 +3,9 @@ name: Build Windows receiver
 on:
   push:
     branches: [main, "phase1/**"]
-    paths:
-      - "receiver/**"
-      - "install.bat"
-      - "uninstall.bat"
-      - ".github/workflows/build-windows.yml"
+    paths: ["receiver/**", "*.bat", ".github/workflows/build-windows.yml"]
   pull_request:
-    paths:
-      - "receiver/**"
-      - "install.bat"
-      - "uninstall.bat"
-      - ".github/workflows/build-windows.yml"
+    paths: ["receiver/**", "*.bat", ".github/workflows/build-windows.yml"]
   workflow_dispatch:
 
 permissions:
@@ -23,36 +15,26 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-      - name: Install MinGW-w64
+      - uses: actions/checkout@v4
+      - name: Install Windows toolchain
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq gcc-mingw-w64-x86-64
-      - name: Run protocol unit tests
-        run: |
-          gcc -O2 -Wall -Wextra -Werror receiver/protocol_test.c -o /tmp/protocol_test
-          /tmp/protocol_test
-      - name: Compile invisible Windows receiver (x64)
-        run: |
-          x86_64-w64-mingw32-windres -I receiver receiver/app.rc -O coff -o app.res
-          x86_64-w64-mingw32-gcc -O2 -Os -Wall -Wextra -Werror -mwindows -s \
-            receiver/main_windows.c app.res \
-            -o MouseBridge-Receiver.exe \
-            -lws2_32 -liphlpapi -luser32 -ladvapi32 -lshell32 -lkernel32
-      - name: Verify standard Windows DLL imports only
-        run: |
-          x86_64-w64-mingw32-objdump -p MouseBridge-Receiver.exe | grep "DLL Name:"
-          ! x86_64-w64-mingw32-objdump -p MouseBridge-Receiver.exe | grep -iE "libgcc|libstdc|libwinpthread"
+          rustup target add x86_64-pc-windows-gnu
+      - name: Test
+        run: cargo test --locked --manifest-path receiver/Cargo.toml
+      - name: Build
+        run: cargo build --release --locked --target x86_64-pc-windows-gnu --manifest-path receiver/Cargo.toml
       - name: Enforce 2 MB size limit
         run: |
-          size=$(stat -c%s MouseBridge-Receiver.exe)
-          echo "Windows receiver size: ${size} bytes"
-          test "$size" -lt 2000000 || { echo "Receiver must be smaller than 2 MB."; exit 1; }
-      - name: Upload receiver executable
-        uses: actions/upload-artifact@v4
+          size=$(stat -c%s receiver/target/x86_64-pc-windows-gnu/release/Bridge-Receiver.exe)
+          echo "Receiver: ${size} bytes"
+          test "$size" -lt 2000000
+      - uses: actions/upload-artifact@v4
         with:
-          name: MouseBridge-Windows-Receiver
-          path: MouseBridge-Receiver.exe
+          name: Bridge-Windows-Receiver
+          path: |
+            receiver/target/x86_64-pc-windows-gnu/release/Bridge-Receiver.exe
+            install.bat
+            uninstall.bat
           if-no-files-found: error
-          retention-days: 14

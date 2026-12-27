@@ -1,6 +1,6 @@
-# MouseBridge transport protocol (v1)
+# Bridge transport protocol (v1)
 
-MouseBridge uses a fixed-size 7-byte packet over every transport. TCP is a byte stream, so receivers always read exactly 7 bytes per packet (`recv_exact` loop).
+Bridge uses a fixed-size 7-byte packet over every transport. TCP is a byte stream, so receivers always read exactly 7 bytes per packet (`recv_exact` loop).
 
 | Byte | Meaning |
 |---|---|
@@ -20,6 +20,7 @@ Packet types:
 - `5` — key tap: `dx` = Windows virtual-key code, `dy` = modifiers (bit 0 Ctrl, 1 Shift, 2 Alt, 3 Win).
 - `6` — text: `dx` = one UTF-16 code unit.
 - `7` — Wi-Fi only, first packet: bytes 1–6 = ASCII PIN. The receiver replies `K` or closes.
+- `8` — hello: the receiver replies `N`, a length byte, then the PC name in UTF-8.
 
 ## USB discovery and transport
 
@@ -33,7 +34,7 @@ USB peers are trusted:
 2. **USB Tethering (RNDIS / Remote NDIS / NCM / ECM / CDC)**
    - The Android app sends `MOUSEBRIDGE_DISCOVER` over UDP port `5001` to the directed subnet broadcast address of USB tethering interfaces (`rndis*`, `usb*`, `ncm*`, `ecm*`, `cdc*`).
    - The Windows receiver checks the sender IP against loopback and active non-Wi-Fi USB network adapter subnets (`Remote NDIS`, `RNDIS`, `USB`, `NCM`, `ECM`, `CDC`, `Android`), ignoring Wi-Fi and LAN requests.
-   - It responds with `MOUSEBRIDGE_HERE:<USB_IPv4>:5000`, and the Android app opens TCP port `5000` to that IP.
+   - It responds with `MOUSEBRIDGE_HERE:<IPv4>:5000:<PC name>`, and the Android app opens TCP port `5000` to that IP.
 
 ## Bluetooth
 
@@ -41,4 +42,4 @@ RFCOMM, service UUID `6b1f8c2a-4d3e-4a57-9c1b-7e2a5d90b4f1`. Authentication and 
 
 ## Wi-Fi
 
-Off until enabled from the tray icon. Peers must be on a local subnet and authenticate with packet `7`; five wrong PINs lock Wi-Fi for 60 seconds. Traffic is **not encrypted**, so use it only on a network you trust.
+Off until enabled from the tray icon. Peers must be on a local subnet and authenticate with packet `7`; five wrong PINs lock Wi-Fi for 60 seconds, doubling each time up to an hour. Traffic is **not encrypted**, so use it only on a network you trust.
