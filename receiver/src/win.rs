@@ -408,7 +408,7 @@ unsafe fn bluetooth_listen() {
     }
     let mut address: SOCKADDR_BTH = zeroed();
     address.addressFamily = AF_BTH;
-    address.port = BT_PORT_ANY as u32;
+    address.port = u32::MAX; // BT_PORT_ANY
     let raw = &mut address as *mut SOCKADDR_BTH as *mut SOCKADDR;
     let mut len = size_of::<SOCKADDR_BTH>() as i32;
     if bind(listener.0, raw, len) != 0 || getsockname(listener.0, raw, &mut len) != 0 || listen(listener.0, 2) != 0 {
