@@ -38,3 +38,18 @@ jobs:
             install.bat
             uninstall.bat
           if-no-files-found: error
+  smoke-test:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Bridge-Windows-Receiver
+          path: artifact
+      - name: Run the receiver
+        shell: pwsh
+        run: |
+          Copy-Item (Get-ChildItem artifact -Recurse -Filter Bridge-Receiver.exe).FullName .
+          ./tools/smoke_test.ps1
