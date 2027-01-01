@@ -27,10 +27,11 @@ internal class SecureChannel(
     rawOutput: OutputStream,
     key: ByteArray,
     clientNonce: ByteArray,
-    serverNonce: ByteArray
+    serverNonce: ByteArray,
+    receiver: Boolean = false
 ) {
-    private val sealKey = derive(key, "bridge c2s", clientNonce, serverNonce)
-    private val openKey = derive(key, "bridge s2c", clientNonce, serverNonce)
+    private val sealKey = derive(key, if (receiver) "bridge s2c" else "bridge c2s", clientNonce, serverNonce)
+    private val openKey = derive(key, if (receiver) "bridge c2s" else "bridge s2c", clientNonce, serverNonce)
 
     val input: InputStream = object : InputStream() {
         private val data = DataInputStream(rawInput)
@@ -102,6 +103,13 @@ internal class SecureChannel(
         mac.update(server)
         return SecretKeySpec(mac.doFinal(), "AES")
     }
+}
+
+/** Shows the PC that this phone's owner read the 4-digit code off its screen. */
+internal fun codeProof(secret: ByteArray, code: String): ByteArray = Mac.getInstance("HmacSHA256").run {
+    init(SecretKeySpec(secret, "HmacSHA256"))
+    update("bridge code".toByteArray(Charsets.US_ASCII))
+    doFinal(code.toByteArray(Charsets.US_ASCII))
 }
 
 /** An uncompressed P-256 point. */

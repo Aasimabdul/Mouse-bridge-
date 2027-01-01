@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Bridge"
-include(":app")
+include(":app", ":android-receiver")

@@ -9,7 +9,7 @@ on:
       version:
         description: "New tag for this release"
         required: true
-        default: "v0.7.0"
+        default: "v0.8.0"
 
 permissions:
   contents: write
@@ -59,61 +59,58 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          tag="${TAG}"
-          src=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
-          test -n "$src" || { echo "APK not found"; exit 1; }
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           ZIPALIGN=$(find "$ANDROID_HOME/build-tools" -name zipalign | sort -V | tail -n 1)
-          out="Bridge-${tag}.apk"
           if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
             echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > /tmp/release.jks
-            "$ZIPALIGN" -f -p 4 "$src" /tmp/aligned.apk
-            "$APKSIGNER" sign \
-              --ks /tmp/release.jks \
-              --ks-pass "pass:${ANDROID_KEYSTORE_PASSWORD}" \
-              --ks-key-alias "${ANDROID_KEY_ALIAS}" \
-              --key-pass "pass:${ANDROID_KEY_PASSWORD}" \
-              --out "$out" /tmp/aligned.apk
+            ks=/tmp/release.jks; suffix=""
+            kspass="$ANDROID_KEYSTORE_PASSWORD"; alias="$ANDROID_KEY_ALIAS"; keypass="$ANDROID_KEY_PASSWORD"
           else
-            out="Bridge-${tag}-test-signed.apk"
-            keytool -genkeypair -v \
-              -keystore /tmp/test.jks \
-              -storepass android \
-              -keypass android \
-              -alias mousebridge \
-              -keyalg RSA -keysize 2048 -validity 3650 \
+            ks=/tmp/test.jks; suffix="-test-signed"
+            kspass=android; alias=mousebridge; keypass=android
+            keytool -genkeypair -v -keystore "$ks" -storepass android -keypass android \
+              -alias mousebridge -keyalg RSA -keysize 2048 -validity 3650 \
               -dname "CN=Bridge,O=SimBuild,C=US"
-            "$ZIPALIGN" -f -p 4 "$src" /tmp/aligned.apk
-            "$APKSIGNER" sign \
-              --ks /tmp/test.jks \
-              --ks-pass pass:android \
-              --ks-key-alias mousebridge \
-              --key-pass pass:android \
-              --out "$out" /tmp/aligned.apk
           fi
-          size=$(stat -c%s "$out")
-          echo "Android APK: ${out} (${size} bytes)"
-          test "$size" -lt 3145728 || { echo "APK must be smaller than 3 MB."; exit 1; }
-          echo "APK_FILE=$out" >> "$GITHUB_ENV"
+          sign() { # module, name
+            src=$(find "$1/build/outputs/apk/release" -name "*.apk" | head -n 1)
+            test -n "$src" || { echo "APK not found in $1"; exit 1; }
+            out="$2-${TAG}${suffix}.apk"
+            "$ZIPALIGN" -f -p 4 "$src" /tmp/aligned.apk
+            "$APKSIGNER" sign --ks "$ks" --ks-pass "pass:$kspass" --ks-key-alias "$alias" \
+              --key-pass "pass:$keypass" --out "$out" /tmp/aligned.apk
+            size=$(stat -c%s "$out")
+            echo "Android APK: ${out} (${size} bytes)"
+            test "$size" -lt 3145728 || { echo "APK must be smaller than 3 MB."; exit 1; }
+          }
+          sign app Bridge
+          sign android-receiver Bridge-Receiver
+          echo "APK_FILE=Bridge-${TAG}${suffix}.apk" >> "$GITHUB_ENV"
+          echo "RECEIVER_APK=Bridge-Receiver-${TAG}${suffix}.apk" >> "$GITHUB_ENV"
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat <<EOF > /tmp/release_notes.md
-          **Bridge** turns an Android phone into a mouse and keyboard for Windows.
+          **Bridge** turns an Android phone into a mouse and keyboard for Windows and Android.
 
           ### New in this release
-          - **Works on the lock screen, sign-in screen and screen saver**: the PC receiver is now a Windows service
-          - Starts with Windows; run \`install.bat\` once and allow the prompt
-          - USB now asks you to click **Yes** on the PC once, like Wi-Fi
+          - **Bridge Receiver for Android**: control another phone, tablet or TV box from your phone (Wi-Fi or hotspot)
+          - **Pair with a 4-digit code**: open Bridge on the PC (or Bridge Receiver) and type its code on your phone
+          - New design for the phone app, the PC window and the receiver
+          - Left, Middle and Right buttons are now at the top of the screen
+          - Install the new phone app and PC receiver together; phones already paired stay paired unless you reinstall the app
 
-          Install \`${APK_FILE}\` on the phone. On the PC, extract the zip and run \`install.bat\`.
-          Update both together. If Android refuses the APK, uninstall the old app first.
+          **Phone:** install \`${APK_FILE}\`.
+          **Windows PC:** extract the zip and run \`install.bat\`.
+          **Android device to control:** install \`${RECEIVER_APK}\`, open it and turn on the service.
+          If Android refuses the phone APK, uninstall the old app first.
           EOF
           gh release create "${TAG}" \
             --target "${GITHUB_SHA}" \
             "Bridge-Windows-${TAG}.zip" \
             "$APK_FILE" \
+            "$RECEIVER_APK" \
             --title "Bridge ${TAG}" \
             --notes-file /tmp/release_notes.md

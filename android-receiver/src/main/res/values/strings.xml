@@ -1,0 +1,3 @@
+<resources>
+    <string name="service_description">Lets your paired phone work as a mouse and keyboard for this device: it moves a pointer, taps, scrolls and types into the text box you have selected. Only phones you allow can connect, over your local network.</string>
+</resources>

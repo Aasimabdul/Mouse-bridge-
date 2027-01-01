@@ -13,7 +13,9 @@ pub const UDP_PORT: u16 = 5001;
 pub const PACKET_SIZE: usize = 7;
 /// Byte 1 of the first Wi-Fi packet: a session from a paired phone, or a request to pair.
 pub const WIFI_VERSION: u8 = 3;
-pub const PAIR_VERSION: u8 = 4;
+pub const PAIR_VERSION: u8 = 5;
+/// Wrong codes before pairing pauses and the code changes.
+pub const CODE_TRIES: u32 = 5;
 pub const SECRET_LEN: usize = 32;
 /// An uncompressed P-256 point.
 pub const PUBLIC_LEN: usize = 65;
@@ -71,6 +73,20 @@ pub fn pair(phone: &[u8], device: &[u8; 16], mut random: impl FnMut() -> Option<
         public: private.public_key().to_encoded_point(false).as_bytes().try_into().ok()?,
         secret: Sha256::new().chain_update(b"bridge pair").chain_update(shared).chain_update(device).finalize().into(),
     })
+}
+
+/// What a phone sends to show it read the 4-digit code off this PC's screen.
+/// It is keyed by the ECDH secret, so someone merely listening learns nothing about the code.
+pub fn code_proof(secret: &[u8], code: &str) -> [u8; 32] {
+    let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(secret).expect("any key length");
+    mac.update(b"bridge code");
+    mac.update(code.as_bytes());
+    mac.finalize().into_bytes().into()
+}
+
+/// Comparison that does not stop at the first difference.
+pub fn same(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).fold(0, |diff, (x, y)| diff | (x ^ y)) == 0
 }
 
 fn session_cipher(key: &[u8], label: &[u8], client: &[u8; 16], server: &[u8; 16]) -> Aes256Gcm {
@@ -226,6 +242,15 @@ mod tests {
             .finalize().into();
         assert_eq!(made.secret, secret);
         assert!(pair(&[4; 65], &[9; 16], || Some([5; 32])).is_none());
+    }
+
+    #[test]
+    fn code_proof_depends_on_the_code_and_the_secret() {
+        let proof = code_proof(&[1; 32], "4827");
+        assert!(same(&proof, &code_proof(&[1; 32], "4827")));
+        assert!(!same(&proof, &code_proof(&[1; 32], "4828")));
+        assert!(!same(&proof, &code_proof(&[2; 32], "4827")));
+        assert!(!same(&proof, &proof[..31]));
     }
 
     #[test]
