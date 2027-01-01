@@ -384,6 +384,7 @@ internal class MouseBridge(
             )
             val data = DataInputStream(s.getInputStream())
             s.soTimeout = PAIR_ANSWER_TIMEOUT_MS
+            android.util.Log.i("DBG", "tx sent pair")
             when (data.readByte().toInt()) {
                 PAIR_YES -> {}
                 PAIR_LOCKED -> {
@@ -414,10 +415,12 @@ internal class MouseBridge(
                 codeNote = "Wrong code, try again"
             }
             nudge()
-        } catch (_: EOFException) {
+        } catch (e: EOFException) {
+            android.util.Log.i("DBG", "tx $e asked=$asked")
             if (asked) refuse("The code expired. Choose the PC again.")
             else if (target.mode == LinkMode.WIFI) refuse("Update Bridge on the other device.")
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            android.util.Log.i("DBG", "tx $e ${e.stackTrace.take(4).joinToString()}")
             if (asked && config == target) refuse("The code expired. Choose the PC again.")
         } finally {
             closeQuietly(s)

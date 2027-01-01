@@ -23,6 +23,20 @@ def shot(name):
     open(f"shots/{name}.png", "wb").write(adb("exec-out", "screencap", "-p", binary=True))
 
 
+def dbg():
+    for l in adb("logcat", "-d", "-s", "DBG", "AndroidRuntime").splitlines()[-12:]:
+        print("::notice::" + l[19:300], flush=True)
+
+
+def hook(kind, value, trace):
+    import traceback
+    print("::notice::" + " | ".join(traceback.format_exception(kind, value, trace))[-700:].replace("\n", " "), flush=True)
+    dbg()
+
+
+sys.excepthook = hook
+
+
 def check(name, ok, extra=""):
     print(f"::notice::api{api} {name}: {'PASS' if ok else 'FAIL'} {extra}", flush=True)
     if not ok:
@@ -103,6 +117,7 @@ shot("receiver-code")
 shell("am start -W -n com.simbuild.mousebridge/.MainActivity")
 time.sleep(5)
 shot("phone-code-screen")
+dbg()
 shell(f"input text {code}")
 time.sleep(8)
 shot("controller-connected")
