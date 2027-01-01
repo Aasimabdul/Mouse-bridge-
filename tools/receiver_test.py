@@ -36,6 +36,9 @@ def read_code():
     for _ in range(5):
         shell("uiautomator dump /sdcard/ui.xml")
         found = re.search(r'content-desc="Code (\d{4})"', shell("cat /sdcard/ui.xml"))
+        open("shots/ui.xml", "w").write(shell("cat /sdcard/ui.xml"))
+        if not found:
+            print("::notice::ui " + " | ".join(re.findall(r'(?:text|content-desc)="([^"]+)"', shell("cat /sdcard/ui.xml")))[:600], flush=True)
         time.sleep(6)
         if found:
             return found.group(1)

@@ -37,5 +37,5 @@ jobs:
         run: |
           cp -r shots /tmp/shots
           git config user.name ci && git config user.email ci@example.com
-          git checkout -q --orphan s && git rm -rfq . && cp /tmp/shots/* . && git add *.png
+          git checkout -q --orphan s && git rm -rfq . && cp /tmp/shots/* . && git add *
           git commit -qm shots && git push -f origin HEAD:claude/receiver-shots-${{ matrix.api }}
