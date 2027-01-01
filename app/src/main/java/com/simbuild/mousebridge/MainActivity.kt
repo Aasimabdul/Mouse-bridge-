@@ -174,6 +174,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(18), 0, dp(12), 0)
             setOnClickListener { connectDevice() }
+            isFocusable = false // no square highlight on the round pill
         }
         airButton = TextView(this).apply {
             textSize = 14f
