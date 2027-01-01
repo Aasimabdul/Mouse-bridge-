@@ -74,8 +74,7 @@ internal class Server(
                         thread(isDaemon = true) {
                             try {
                                 client.use(::serve)
-                            } catch (e: Exception) {
-                                android.util.Log.i("DBG", "rx $e ${e.stackTrace.take(4).joinToString()}")
+                            } catch (_: Exception) {
                                 // Disconnected, or not a phone we know.
                             } finally {
                                 clients.remove(client)
@@ -110,7 +109,6 @@ internal class Server(
         if (!asking.tryAcquire()) return
         try {
             val out = client.getOutputStream()
-            android.util.Log.i("DBG", "pair state ${PairCode.state()}")
             when (PairCode.state()) {
                 PairCode.State.CLOSED -> out.write('X'.code)
                 PairCode.State.LOCKED -> out.write('L'.code)
