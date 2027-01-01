@@ -50,11 +50,17 @@ def code_in(png):
         rows = [y for y in range(height // 2) if mine(left + 12, y)]
         digit = im.crop((left + 15, rows[0] + 15, right - 15, rows[-1] - 15)).convert("L")
         digit = ImageOps.invert(digit).point(lambda v: 0 if v < 128 else 255)
-        out = io.BytesIO()
-        ImageOps.expand(digit, 30, 255).save(out, "PNG")
-        text = subprocess.run(["tesseract", "-", "-", "--psm", "10", "-c", "tessedit_char_whitelist=0123456789"],
-                              input=out.getvalue(), capture_output=True).stdout.decode().strip()
-        code += text[:1]
+        # Tesseract misses some single digits at some sizes, so try a few.
+        text = ""
+        for scale, psm in ((1, "10"), (2, "10"), (3, "10"), (2, "8"), (3, "13"), (4, "7")):
+            out = io.BytesIO()
+            small = digit.resize((digit.width // scale, digit.height // scale))
+            ImageOps.expand(small, 20, 255).save(out, "PNG")
+            text = subprocess.run(["tesseract", "-", "-", "--psm", psm, "-c", "tessedit_char_whitelist=0123456789"],
+                                  input=out.getvalue(), capture_output=True).stdout.decode().strip()
+            if len(text) == 1:
+                break
+        code += text if len(text) == 1 else ""
     return code if len(code) == 4 else None
 
 
