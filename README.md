@@ -20,13 +20,13 @@ Small, offline, no ads, no accounts.
 |:---:|:---:|:---:|
 | <img src="docs/screenshots/touchpad-light.png" width="240" alt="Light touchpad"> | <img src="docs/screenshots/connection-info.png" width="240" alt="Connection info"> | <img src="docs/screenshots/choose-connection.png" width="240" alt="USB, Wi-Fi or Bluetooth"> |
 
-<img src="docs/screenshots/media-keys.png" width="240" alt="Media and slide keys">
+<img src="docs/screenshots/media-keys.png" width="240" alt="Media and slide keys"> <img src="docs/screenshots/code.png" width="240" alt="Enter the 4-digit code">
 
 <sub>Captured automatically on an Android emulator with a demo PC.</sub>
 
 ## Install
 
-**PC (Windows):** extract the Windows zip, run `install.bat` and allow the Windows prompt. That is all: Bridge is installed as a service, starts with Windows and also works on the lock screen, sign-in screen and screen saver.
+**PC (Windows):** extract the Windows zip, run `install.bat` and allow the Windows prompt. A window with the 4-digit code opens; later, open **Bridge** from the desktop or Start menu to see it again. That is all: Bridge is installed as a service, starts with Windows and also works on the lock screen, sign-in screen and screen saver.
 
 **Phone (Android 8+):** install the APK and open Bridge.
 
@@ -36,7 +36,7 @@ Install the **Bridge Receiver** APK on the phone, tablet or TV box you want to c
 
 1. Open it, tap **Open Accessibility settings** and turn on **Bridge Receiver**. On Android 13+, if it is greyed out: **App info → ⋮ → Allow restricted settings**, then try again.
 2. Put both devices on the same Wi-Fi (or use a hotspot).
-3. On your phone: **More → Connect device**, tap the device, then tap **Allow** on the device.
+3. Keep Bridge Receiver open. On your phone: **More → Connect device**, tap the device and type the **4-digit code** it shows.
 
 | On your phone | On the Android device |
 |---|---|
@@ -55,10 +55,10 @@ Only Wi-Fi/hotspot is supported for Android (no Bluetooth). Below Android 13, ty
 | | How |
 |---|---|
 | **USB** | Turn on *USB debugging* (needs `adb` on the PC) or *USB tethering*. Connects by itself. |
-| **Wi-Fi** | Same network. **More → Connect device**, tap your PC, then click **Yes** on the PC the first time. No password. (USB asks once too.) |
+| **Wi-Fi** | Same network. **More → Connect device**, tap your PC, then type the **4-digit code** shown by Bridge on the PC (first time only; USB too). |
 | **Bluetooth** | Pair the phone and PC in their settings, then **More → Connect device → Bluetooth**. |
 
-> Wi-Fi traffic is encrypted automatically. Only phones you allowed on the PC can connect; **Forget paired phones** in the tray menu removes them.
+> Wi-Fi traffic is encrypted automatically. Only phones that entered the code can connect; **Forget paired phones** in the tray menu removes them.
 
 ## Touch controls
 

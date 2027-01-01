@@ -51,10 +51,12 @@ private const val DOUBLE_TAP_WINDOW_MS = 260L
 private val SPEED_NAMES = arrayOf("Slow", "Normal", "Fast", "Very fast")
 private val SPEED_GAINS = floatArrayOf(0.8f, 1.35f, 2.0f, 3.0f)
 
-private data class Palette(val background: Int, val surface: Int, val text: Int, val muted: Int)
+private data class Palette(val background: Int, val surface: Int, val text: Int, val muted: Int, val key: Int, val pad: Int)
 
-private val DARK = Palette(0xFF121212.toInt(), 0xFF232325.toInt(), 0xFFECECEC.toInt(), 0xFF8A8A8E.toInt())
-private val LIGHT = Palette(0xFFF4F4F4.toInt(), 0xFFFFFFFF.toInt(), 0xFF1B1B1D.toInt(), 0xFF6B6B70.toInt())
+private val DARK = Palette(0xFF111214.toInt(), 0xFF1C1D21.toInt(), 0xFFF2F2F3.toInt(), 0xFF8D9098.toInt(),
+    0xFF26282D.toInt(), 0xFF16171A.toInt())
+private val LIGHT = Palette(0xFFF4F4F5.toInt(), 0xFFFFFFFF.toInt(), 0xFF1B1C1F.toInt(), 0xFF6B6E76.toInt(),
+    0xFFE6E7EA.toInt(), 0xFFECEDEF.toInt())
 private const val CONNECTED_GREEN = 0xFF3FB950.toInt()
 
 /** Full-screen touchpad with one "More" bar for everything else. */
@@ -74,6 +76,7 @@ class MainActivity : Activity() {
     private var airOn = false
     private lateinit var status: TextView
     private lateinit var more: TextView
+    private val codePrompt by lazy { CodePrompt(this) }
 
     private var keyboardOpen = false
     private var connected = false
@@ -119,7 +122,8 @@ class MainActivity : Activity() {
                 }
             },
             onProblem = { message -> runOnUiThread { toast(message) } },
-            onNotice = { message -> runOnUiThread { toast(message) } }
+            onNotice = { message -> runOnUiThread { toast(message) } },
+            askCode = { pc, note -> codePrompt.ask(pc, note) }
         )
         typist = Typist(bridge)
         airMouse = AirMouse(this, bridge)
@@ -154,8 +158,8 @@ class MainActivity : Activity() {
         keyPanel = KeyPanel(this, typist).apply { visibility = View.GONE }
         mediaPanel = KeyPanel(this, typist, media = true).apply { visibility = View.GONE }
         mousePad = LinearLayout(this).apply {
-            addView(surface, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
-            addView(scrollStrip, LinearLayout.LayoutParams(dp(44), MATCH_PARENT).apply { setMargins(dp(4), dp(8), dp(8), dp(4)) })
+            addView(surface, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { setMargins(dp(8), dp(4), dp(2), dp(4)) })
+            addView(scrollStrip, LinearLayout.LayoutParams(dp(44), MATCH_PARENT).apply { setMargins(dp(4), dp(4), dp(8), dp(4)) })
         }
         mouseButtons = LinearLayout(this).apply {
             setPadding(dp(5), 0, dp(5), 0)
@@ -165,28 +169,30 @@ class MainActivity : Activity() {
         }
         applyPointerSettings()
         status = TextView(this).apply {
-            textSize = 13f
+            textSize = 14f
+            maxLines = 1
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(20), 0, 0, 0)
+            setPadding(dp(18), 0, dp(12), 0)
             setOnClickListener { connectDevice() }
         }
         airButton = TextView(this).apply {
-            textSize = 15f
+            textSize = 14f
             gravity = Gravity.CENTER
             setPadding(dp(14), 0, dp(14), 0)
             setOnClickListener { toggleAir() }
         }
         more = TextView(this).apply {
-            text = "More ⋯"
-            textSize = 15f
+            text = "More"
+            textSize = 14f
             gravity = Gravity.CENTER
-            setPadding(dp(14), 0, dp(20), 0)
+            setPadding(dp(18), 0, dp(18), 0)
             setOnClickListener { showMore() }
         }
         val bar = LinearLayout(this).apply {
-            addView(status, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
-            addView(airButton, LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT))
-            addView(more, LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT))
+            setPadding(dp(5), dp(4), dp(5), dp(8))
+            addView(status, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f).apply { setMargins(dp(3), 0, dp(3), 0) })
+            addView(airButton, LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT).apply { setMargins(dp(3), 0, dp(3), 0) })
+            addView(more, LinearLayout.LayoutParams(WRAP_CONTENT, MATCH_PARENT).apply { setMargins(dp(3), 0, dp(3), 0) })
         }
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -194,7 +200,7 @@ class MainActivity : Activity() {
             addView(mousePad, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(keyPanel, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(mediaPanel, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-            addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, dp(44)))
+            addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, dp(60)))
         }
         applyWindowInsets()
         setContentView(root)
@@ -229,7 +235,7 @@ class MainActivity : Activity() {
     private fun applyTheme() {
         val colors = palette
         root.setBackgroundColor(colors.background)
-        surface.setColors(colors.background, colors.muted)
+        surface.setColors(colors.pad, colors.muted, dp(20).toFloat())
         scrollStrip.setColors(colors.surface, colors.muted)
         for (button in buttonViews) {
             button.setTextColor(colors.text)
@@ -238,10 +244,16 @@ class MainActivity : Activity() {
                 cornerRadius = dp(14).toFloat()
             }
         }
-        keyPanel.setColors(colors.text, colors.surface)
-        mediaPanel.setColors(colors.text, colors.surface)
+        keyPanel.setColors(colors.text, colors.key)
+        mediaPanel.setColors(colors.text, colors.key)
         status.setTextColor(colors.muted)
         more.setTextColor(colors.text)
+        for (pill in listOf(status, airButton, more)) {
+            pill.background = GradientDrawable().apply {
+                setColor(colors.surface)
+                cornerRadius = dp(24).toFloat()
+            }
+        }
         showAir()
         showStatus()
         hideSystemBars()
@@ -458,6 +470,7 @@ class MainActivity : Activity() {
         pcName = ""
         connected = false
         showStatus()
+        codePrompt.cancel()
         bridge.configure(config)
     }
 
@@ -565,6 +578,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         if (receiverRegistered) unregisterReceiver(usbReceiver)
+        codePrompt.cancel()
         bridge.close()
         super.onDestroy()
     }
@@ -606,9 +620,12 @@ private class TouchSurface(
     private var hWheelRemainder = 0f
     private var longPressTask: Runnable? = null
 
-    fun setColors(background: Int, hint: Int) {
+    fun setColors(card: Int, hint: Int, radius: Float) {
         hintColor = hint
-        setBackgroundColor(background)
+        background = GradientDrawable().apply {
+            setColor(card)
+            cornerRadius = radius
+        }
         invalidate()
     }
 

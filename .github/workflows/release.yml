@@ -97,7 +97,10 @@ jobs:
 
           ### New in this release
           - **Bridge Receiver for Android**: control another phone, tablet or TV box from your phone (Wi-Fi or hotspot)
+          - **Pair with a 4-digit code**: open Bridge on the PC (or Bridge Receiver) and type its code on your phone
+          - New design for the phone app, the PC window and the receiver
           - Left, Middle and Right buttons are now at the top of the screen
+          - Install the new phone app and PC receiver together; phones already paired stay paired unless you reinstall the app
 
           **Phone:** install \`${APK_FILE}\`.
           **Windows PC:** extract the zip and run \`install.bat\`.

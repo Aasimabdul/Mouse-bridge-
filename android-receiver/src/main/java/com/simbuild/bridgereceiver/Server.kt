@@ -27,6 +27,7 @@ private const val TCP_PORT = 5000
 private const val UDP_PORT = 5001
 private const val PACKET_SIZE = 7
 private const val HANDSHAKE_TIMEOUT_MS = 10_000
+private const val CODE_TIMEOUT_MS = 90_000
 private const val IDLE_TIMEOUT_MS = 15_000 // the phone pings every 3 s
 private const val MAX_CONNECTIONS = 4
 private const val MAX_CLIPBOARD = 20_000
@@ -34,8 +35,7 @@ private const val MAX_CLIPBOARD = 20_000
 /** The receiver side of PROTOCOL.md, over the local network. */
 internal class Server(
     private val context: Context,
-    private val input: InputInjector,
-    private val prompt: PairPrompt
+    private val input: InputInjector
 ) : Closeable {
     private val main = Handler(Looper.getMainLooper())
     private val pairs = PairStore(context)
@@ -109,14 +109,25 @@ internal class Server(
         if (!asking.tryAcquire()) return
         try {
             val out = client.getOutputStream()
-            if (!prompt.ask(String(nameBytes, Charsets.UTF_8).take(30))) {
-                out.write('X'.code)
-                return
+            when (PairCode.state()) {
+                PairCode.State.CLOSED -> out.write('X'.code)
+                PairCode.State.LOCKED -> out.write('L'.code)
+                PairCode.State.OPEN -> {
+                    val mine = PhonePairing() // ECDH is the same on both sides
+                    val secret = mine.secret(phone, device)
+                    out.write(byteArrayOf('Y'.code.toByte()) + mine.public)
+                    out.flush()
+                    client.soTimeout = CODE_TIMEOUT_MS
+                    val proof = ByteArray(32).also(raw::readFully)
+                    if (PairCode.check(secret, proof, String(nameBytes, Charsets.UTF_8).take(30))) {
+                        pairs.save(id, secret)
+                        out.write('K'.code)
+                    } else {
+                        out.write('W'.code)
+                    }
+                    out.flush()
+                }
             }
-            val mine = PhonePairing() // ECDH is the same on both sides
-            pairs.save(id, mine.secret(phone, device))
-            out.write(byteArrayOf('Y'.code.toByte()) + mine.public)
-            out.flush()
         } finally {
             asking.release()
         }
@@ -213,6 +224,5 @@ internal class Server(
         runCatching { udp?.close() }
         clients.forEach { runCatching { it.close() } }
         runCatching { multicast?.release() }
-        prompt.cancel()
     }
 }

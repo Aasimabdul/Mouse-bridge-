@@ -38,8 +38,11 @@ netsh advfirewall firewall add rule name="Bridge-UDP" dir=in action=allow progra
 
 sc start Bridge >nul
 if errorlevel 1 goto failed
+rem "Bridge" in the Start menu and on the desktop opens the window with the code.
+powershell -NoProfile -Command "$s = New-Object -ComObject WScript.Shell; foreach ($d in 'CommonPrograms', 'CommonDesktopDirectory') { $l = $s.CreateShortcut((Join-Path ([Environment]::GetFolderPath($d)) 'Bridge.lnk')); $l.TargetPath = $env:TARGET; $l.Save() }" >nul 2>&1
+start "" "%TARGET%"
 echo.
-echo Bridge is running. It starts with Windows and works on the lock screen.
+echo Bridge is running. Type the 4-digit code from the Bridge window into your phone.
 timeout /t 5 >nul
 exit /b 0
 

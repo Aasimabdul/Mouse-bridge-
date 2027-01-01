@@ -40,10 +40,11 @@ private const val NAME_REPLY = 'N'.code
 private const val PKT_CLIP = 9
 private const val PKT_CLIP_END = 10
 private const val WIFI_VERSION = 3
-private const val PAIR_VERSION = 4
+private const val PAIR_VERSION = 5
 private const val PAIRED = 'P'.code
 private const val PAIR_YES = 'Y'.code
-private const val PAIR_ANSWER_TIMEOUT_MS = 60_000
+private const val PAIR_LOCKED = 'L'.code
+private const val PAIR_ANSWER_TIMEOUT_MS = 5000
 internal const val MAX_CLIPBOARD = 20_000
 private const val MAX_QUEUED_EVENTS = 2048
 
@@ -95,8 +96,11 @@ internal class MouseBridge(
     private val onConnectionChanged: (Boolean) -> Unit,
     private val onPcName: (String) -> Unit,
     private val onProblem: (String) -> Unit,
-    private val onNotice: (String) -> Unit
+    private val onNotice: (String) -> Unit,
+    /** Blocks until the code on the PC's screen is typed; null means cancelled. */
+    private val askCode: (pc: String, note: String) -> String?
 ) : Closeable, KeySink {
+    @Volatile private var codeNote = ""
     private val running = AtomicBoolean(false)
     private val wakeupLock = Object()
     private val sendLock = Object()
@@ -229,6 +233,7 @@ internal class MouseBridge(
     fun configure(next: LinkConfig) {
         config = next
         rejected = null
+        codeNote = ""
         closeQuietly(connecting)
         activeLink?.close()
         nudge()
@@ -361,11 +366,15 @@ internal class MouseBridge(
         it[1] = version.toByte()
     }
 
-    /** Asks the person at the PC to allow this phone. Returns null; the next attempt logs in. */
+    /** Pairs using the 4-digit code the PC shows. Returns null; the next attempt logs in. */
     private fun pair(target: LinkConfig, host: InetAddress, id: String, connectTimeoutMs: Int): Link? {
         val s = Socket()
         connecting = s
         var asked = false
+        fun refuse(message: String) {
+            rejected = target
+            onProblem(message)
+        }
         try {
             s.connect(InetSocketAddress(host, TCP_PORT), connectTimeoutMs)
             val pairing = PhonePairing()
@@ -374,32 +383,42 @@ internal class MouseBridge(
                 header(PAIR_VERSION) + pairs.deviceId() + pairing.public + byteArrayOf(name.size.toByte()) + name
             )
             val data = DataInputStream(s.getInputStream())
-            s.soTimeout = 700
-            val answer = try {
-                data.readByte().toInt()
-            } catch (_: SocketTimeoutException) {
-                // The PC is showing its question now.
-                asked = true
-                onNotice("On your PC, click Yes to allow this phone.")
-                s.soTimeout = PAIR_ANSWER_TIMEOUT_MS
-                data.readByte().toInt()
-            }
-            if (answer != PAIR_YES) {
-                rejected = target
-                onProblem("The PC said no. Choose it again to retry.")
-                return null
+            s.soTimeout = PAIR_ANSWER_TIMEOUT_MS
+            when (data.readByte().toInt()) {
+                PAIR_YES -> {}
+                PAIR_LOCKED -> {
+                    codeNote = ""
+                    refuse("Too many wrong codes. Wait a minute, then choose the PC again.")
+                    return null
+                }
+                else -> {
+                    refuse("Open Bridge on the other device so it shows the code, then choose it again.")
+                    return null
+                }
             }
             val pc = ByteArray(PUBLIC_LENGTH)
             data.readFully(pc)
-            pairs.save(id, pairing.secret(pc, pairs.deviceId()))
-            onNotice("Paired.")
-            nudge()
-        } catch (_: Exception) {
-            // Do not keep popping up questions on the PC.
-            if (asked && !s.isClosed) {
+            asked = true
+            val code = askCode(if (id == "usb" || id == "127.0.0.1") "your PC" else id, codeNote)
+            if (code == null) {
                 rejected = target
-                onProblem("No answer from the PC. Choose it again to retry.")
+                return null
             }
+            val secret = pairing.secret(pc, pairs.deviceId())
+            s.getOutputStream().write(codeProof(secret, code))
+            if (data.readByte().toInt() == AUTH_OK) {
+                pairs.save(id, secret)
+                codeNote = ""
+                onNotice("Paired.")
+            } else {
+                codeNote = "Wrong code, try again"
+            }
+            nudge()
+        } catch (_: EOFException) {
+            if (asked) refuse("The code expired. Choose the PC again.")
+            else if (target.mode == LinkMode.WIFI) refuse("Update Bridge on the other device.")
+        } catch (_: Exception) {
+            if (asked && config == target) refuse("The code expired. Choose the PC again.")
         } finally {
             closeQuietly(s)
         }

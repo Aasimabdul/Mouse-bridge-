@@ -48,7 +48,7 @@ Every TCP connection, over Wi-Fi or USB, uses this. Wi-Fi is on unless switched 
 
 Every phone has a random 16-byte device id.
 
-**Pairing** (once per PC): the phone sends packet `7` (byte 1 = `4`), its device id, a P-256 public key (65 bytes, uncompressed), a length byte and its name. The PC asks its user to allow the phone. On "Yes" it replies `Y` and its own public key, otherwise `X`. Both store `SHA-256("bridge pair" || ECDH shared X || device id)`.
+**Pairing** (once per PC): the PC shows a random 4-digit code in the Bridge window. The phone sends packet `7` (byte 1 = `5`), its device id, a P-256 public key (65 bytes, uncompressed), a length byte and its name. The PC replies `X` (window closed), `L` (locked after wrong codes), or `Y` and its own public key. Both compute `secret = SHA-256("bridge pair" || ECDH shared X || device id)`. The phone's owner types the code and the phone sends `HMAC-SHA256(secret, "bridge code" || code)`. The PC replies `K` and stores the secret, or `W`. After 5 wrong codes pairing pauses for a minute and the code changes. The code also changes after each pairing, and the window closes after 5 minutes.
 
 **Log in:**
 
@@ -58,7 +58,7 @@ Every phone has a random 16-byte device id.
 4. Everything after that is AES-256-GCM frames: `u16` big-endian length, then ciphertext and tag. The nonce is 4 zero bytes plus a big-endian `u64` frame counter per direction.
 5. The PC answers the first valid frame with an encrypted `K`; otherwise it closes the connection.
 
-Pairing has no code to compare, so it does not protect against someone actively intercepting the network at the moment of pairing: pair on a network you trust. There is no forward secrecy.
+A short code does not protect against someone actively intercepting the network at the moment of pairing (they could work the code out from the phone's reply): pair on a network you trust. There is no forward secrecy.
 
 ## Android receiver
 

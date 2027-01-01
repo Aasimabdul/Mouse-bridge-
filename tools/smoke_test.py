@@ -7,6 +7,8 @@ import socket
 import subprocess
 import time
 
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 
@@ -54,8 +56,33 @@ try:
         client.sendall(bytes([8, 0, 0, 0, 0, 0, 0]))
         assert client.recv(16) == b"", "unpaired connection was answered"
 
-    device, secret, nonce = os.urandom(16), os.urandom(32), os.urandom(16)
-    run("reg", "add", r"HKLM\SOFTWARE\Bridge\Devices", "/v", device.hex(), "/t", "REG_BINARY", "/d", secret.hex(), "/f")
+    device, nonce = os.urandom(16), os.urandom(16)
+
+    def pair(code):
+        """The phone's half of pairing; returns the PC's verdict and the shared secret."""
+        key = ec.generate_private_key(ec.SECP256R1())
+        public = key.public_key().public_bytes(serialization.Encoding.X962, serialization.PublicFormat.UncompressedPoint)
+        with connect() as phone:
+            phone.sendall(bytes([7, 5, 0, 0, 0, 0, 0]) + device + public + b"\x02ci")
+            verdict = exactly(phone, 1)
+            if verdict != b"Y":
+                return verdict, None
+            other = ec.EllipticCurvePublicKey.from_encoded_point(ec.SECP256R1(), exactly(phone, 65))
+            shared = hashlib.sha256(b"bridge pair" + key.exchange(ec.ECDH(), other) + device).digest()
+            phone.sendall(hmac.new(shared, b"bridge code" + code, hashlib.sha256).digest())
+            return exactly(phone, 1), shared
+
+    # No pairing until someone opens the window that shows the code.
+    assert pair(b"4827")[0] == b"X"
+    run("reg", "add", r"HKLM\SOFTWARE\Bridge", "/v", "TestCode", "/t", "REG_DWORD", "/d", "4827", "/f")
+    subprocess.run([exe], check=True, timeout=30)  # opening Bridge shows the window
+    time.sleep(2)
+    assert pair(b"1111")[0] == b"W"
+    verdict, secret = pair(b"4827")
+    assert verdict == b"K", verdict
+    for _ in range(5):
+        assert pair(b"0000")[0] == b"W"
+    assert pair(b"4827")[0] == b"L", "guessing is not limited"
     with connect() as client:
         client.sendall(bytes([7, 3, 0, 0, 0, 0, 0]) + device + nonce)
         assert exactly(client, 1) == b"P"
@@ -90,6 +117,8 @@ try:
     run("sc", "stop", "Bridge")
     time.sleep(8)
     assert "Bridge-Receiver" not in run("tasklist"), "still running after stop"
+    run(exe, "--snapshot", "pc-window.bmp")
+    assert os.path.getsize("pc-window.bmp") > 500_000
     print("Smoke test passed")
 finally:
     run("sc", "stop", "Bridge", check=False)

@@ -55,3 +55,7 @@ jobs:
           python -m pip install cryptography
           python tools/smoke_test.py
           if ($LASTEXITCODE -ne 0) { throw 'smoke test failed' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PC-window-picture
+          path: pc-window.bmp

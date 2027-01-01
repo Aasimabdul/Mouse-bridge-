@@ -17,5 +17,6 @@ reg delete "HKCU\Software\Bridge" /f >nul 2>&1
 netsh advfirewall firewall delete rule name="Bridge-TCP" >nul 2>&1
 netsh advfirewall firewall delete rule name="Bridge-UDP" >nul 2>&1
 rmdir /s /q "%ProgramFiles%\Bridge" >nul 2>&1
+del /q "%ProgramData%\Microsoft\Windows\Start Menu\Programs\Bridge.lnk" "%PUBLIC%\Desktop\Bridge.lnk" >nul 2>&1
 echo Bridge removed.
 pause

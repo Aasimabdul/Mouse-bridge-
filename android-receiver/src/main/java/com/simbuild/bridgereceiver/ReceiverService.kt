@@ -16,7 +16,7 @@ class ReceiverService : AccessibilityService() {
     override fun onServiceConnected() {
         val injector = InputInjector(this)
         input = injector
-        server = Server(this, injector, PairPrompt(this)).also { it.start() }
+        server = Server(this, injector).also { it.start() }
         running = true
     }
 

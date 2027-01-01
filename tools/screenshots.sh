@@ -14,6 +14,9 @@ adb shell settings put secure show_ime_with_hard_keyboard 1
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb install app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -W -n com.simbuild.mousebridge/.MainActivity
+sleep 6
+shot code
+adb shell input text 4827
 sleep 8
 shot touchpad-dark
 tap "Left"
@@ -51,6 +54,8 @@ shot choose-connection
 tap "Enter IP"
 adb shell input text 10.0.2.2
 tap "OK"
+sleep 6
+adb shell input text 4827
 sleep 8
 shot wifi-connected
 

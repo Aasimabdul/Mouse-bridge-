@@ -5,6 +5,8 @@ use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream, UdpSocket};
 use std::os::windows::process::CommandExt;
 use std::process::Command;
 use std::ptr::{null, null_mut};
+
+mod ui;
 use std::sync::atomic::{AtomicBool, AtomicPtr, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Mutex, OnceLock};
@@ -45,14 +47,17 @@ const WM_TRAY: u32 = WM_APP + 1;
 const MENU_WIFI: usize = 1;
 const MENU_EXIT: usize = 2;
 const MENU_FORGET: usize = 3;
+const MENU_CODE: usize = 4;
+const AGENT_SHOW: &str = "Global\\BridgeReceiver_Show";
+const USER_SHOW: &str = "Local\\BridgeReceiver_Show";
 const STACK: usize = 64 * 1024;
 /// Wi-Fi log-in does elliptic-curve maths and may show a dialog.
 const PAIR_STACK: usize = 512 * 1024;
 const CREATE_NO_WINDOW_FLAG: u32 = 0x0800_0000;
 const REG_KEY: &str = "Software\\Bridge";
 const DEVICES_KEY: &str = "Software\\Bridge\\Devices";
-/// How long a "No" keeps further pairing requests quiet.
-const DENIED_QUIET: Duration = Duration::from_secs(30);
+/// How long the phone's owner gets to type the code.
+const CODE_WAIT: Duration = Duration::from_secs(90);
 
 type Kick = Box<dyn FnOnce() + Send>;
 
@@ -71,7 +76,6 @@ static WIFI: AtomicBool = AtomicBool::new(false);
 /// True in the SYSTEM process the service starts in the signed-in (or sign-in) session.
 static SYSTEM_AGENT: AtomicBool = AtomicBool::new(false);
 static PAIRING: AtomicBool = AtomicBool::new(false);
-static DENIED: Mutex<Option<Instant>> = Mutex::new(None);
 static ADB_WAKE: OnceLock<Sender<()>> = OnceLock::new();
 static TASKBAR_CREATED: OnceLock<u32> = OnceLock::new();
 
@@ -408,7 +412,7 @@ fn authenticate(mut stream: &TcpStream) -> Option<Secure<TcpStream>> {
     Some(secure)
 }
 
-/// Asks the person at this PC whether the phone may control it.
+/// Pairs a phone that can type the 4-digit code shown in the Bridge window.
 fn offer_pairing(mut stream: &TcpStream, device: &[u8; 16]) {
     let mut public = [0u8; PUBLIC_LEN];
     let mut length = [0u8; 1];
@@ -420,26 +424,30 @@ fn offer_pairing(mut stream: &TcpStream, device: &[u8; 16]) {
         return;
     }
     let Some(pairing) = pair(&public, device, random::<32>) else { return };
-    let quiet = DENIED.lock().unwrap().is_some_and(|at| at.elapsed() < DENIED_QUIET);
-    // One question at a time, so nobody can bury the screen in dialogs.
-    if quiet || PAIRING.swap(true, Ordering::SeqCst) {
+    let name: String = String::from_utf8_lossy(&name).chars().filter(|c| !c.is_control()).collect();
+    // One phone at a time, and only while the code is on screen.
+    if PAIRING.swap(true, Ordering::SeqCst) {
         let _ = stream.write_all(b"X");
         return;
     }
-    let name: String = String::from_utf8_lossy(&name).chars().filter(|c| !c.is_control()).collect();
-    let text = wide(&format!(
-        "Allow \"{name}\" to control this PC's mouse and keyboard?\n\nClick Yes only if you just tapped this PC on your phone."
-    ));
-    // "No" is the default button, so a stray Enter does not let anyone in.
-    let style = MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2 | MB_TOPMOST | MB_SETFOREGROUND;
-    let yes = unsafe { MessageBoxW(null_mut(), text.as_ptr(), wide("Bridge").as_ptr(), style) } == IDYES;
-    if yes {
-        save_secret(device, &pairing.secret);
-        let _ = stream.write_all(b"Y");
-        let _ = stream.write_all(&pairing.public);
-    } else {
-        *DENIED.lock().unwrap() = Some(Instant::now());
-        let _ = stream.write_all(b"X");
+    match ui::pairing_state() {
+        ui::Pairable::Closed => drop(stream.write_all(b"X")),
+        ui::Pairable::Locked => drop(stream.write_all(b"L")),
+        ui::Pairable::Open => {
+            let mut proof = [0u8; 32];
+            if stream.write_all(b"Y").is_ok()
+                && stream.write_all(&pairing.public).is_ok()
+                && stream.set_read_timeout(Some(CODE_WAIT)).is_ok()
+                && stream.read_exact(&mut proof).is_ok()
+            {
+                if ui::check(&pairing.secret, &proof, &name) {
+                    save_secret(device, &pairing.secret);
+                    let _ = stream.write_all(b"K");
+                } else {
+                    let _ = stream.write_all(b"W");
+                }
+            }
+        }
     }
     PAIRING.store(false, Ordering::SeqCst);
 }
@@ -728,12 +736,14 @@ unsafe fn menu(window: HWND) {
         return;
     }
     let wifi = WIFI.load(Ordering::Relaxed);
+    let code = wide("Show pairing code");
     let title = wide(&format!("Bridge on {}", pc_name()));
     let allow = wide("Allow Wi-Fi");
     let forget = wide("Forget paired phones");
     let exit = wide("Exit");
     AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, title.as_ptr());
     AppendMenuW(menu, MF_SEPARATOR, 0, null());
+    AppendMenuW(menu, MF_STRING, MENU_CODE, code.as_ptr());
     AppendMenuW(menu, MF_STRING | if wifi { MF_CHECKED } else { 0 }, MENU_WIFI, allow.as_ptr());
     AppendMenuW(menu, MF_STRING, MENU_FORGET, forget.as_ptr());
     // The service would only start it again.
@@ -748,6 +758,7 @@ unsafe fn menu(window: HWND) {
     let choice = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, at.x, at.y, 0, window, null());
     DestroyMenu(menu);
     match choice as usize {
+        MENU_CODE => ui::show(),
         MENU_WIFI => set_wifi(!wifi),
         MENU_FORGET => forget_phones(),
         MENU_EXIT => PostQuitMessage(0),
@@ -762,8 +773,10 @@ unsafe extern "system" fn window_proc(window: HWND, message: u32, wparam: WPARAM
     }
     match message {
         WM_TRAY => {
-            if lparam as u32 == WM_RBUTTONUP || lparam as u32 == WM_LBUTTONUP {
+            if lparam as u32 == WM_RBUTTONUP {
                 menu(window);
+            } else if lparam as u32 == WM_LBUTTONUP {
+                ui::show();
             }
             0
         }
@@ -932,6 +945,59 @@ unsafe fn run_adb() {
     }
 }
 
+unsafe fn signal(name: &str) -> bool {
+    let event = OpenEventW(EVENT_MODIFY_STATE, 0, wide(name).as_ptr());
+    if event.is_null() {
+        return false;
+    }
+    SetEvent(event);
+    CloseHandle(event);
+    true
+}
+
+unsafe fn service_installed() -> bool {
+    let manager = OpenSCManagerW(null(), null(), SC_MANAGER_CONNECT);
+    if manager.is_null() {
+        return false;
+    }
+    let service = OpenServiceW(manager, wide(SERVICE_NAME).as_ptr(), SERVICE_QUERY_STATUS);
+    if !service.is_null() {
+        CloseServiceHandle(service);
+    }
+    CloseServiceHandle(manager);
+    !service.is_null()
+}
+
+/// True if this launch has nothing left to do.
+unsafe fn open_running() -> bool {
+    // With the service installed it may still be starting; never compete with it for the port.
+    let attempts = if service_installed() { 20 } else { 1 };
+    for attempt in 0..attempts {
+        if attempt > 0 {
+            thread::sleep(Duration::from_millis(500));
+        }
+        if signal(AGENT_SHOW) || signal(USER_SHOW) {
+            return true;
+        }
+    }
+    attempts > 1
+}
+
+/// Any signed-in user may ask for the window; nothing else.
+unsafe fn show_event(name: &str) -> HANDLE {
+    let sddl = wide("D:(A;;GA;;;SY)(A;;GA;;;OW)(A;;0x0002;;;BA)(A;;0x0002;;;IU)");
+    let mut descriptor: PSECURITY_DESCRIPTOR = null_mut();
+    ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.as_ptr(), 1, &mut descriptor, null_mut());
+    let attributes = SECURITY_ATTRIBUTES {
+        nLength: size_of::<SECURITY_ATTRIBUTES>() as u32,
+        lpSecurityDescriptor: descriptor,
+        bInheritHandle: 0,
+    };
+    let event = CreateEventW(&attributes, 0, 0, wide(name).as_ptr());
+    LocalFree(descriptor);
+    event
+}
+
 pub fn run() {
     let mode = std::env::args().nth(1).unwrap_or_default();
     unsafe {
@@ -951,8 +1017,18 @@ pub fn run() {
                     CloseHandle(event);
                 }
             }
-            // Without the service: works on the unlocked desktop only.
-            _ => run_receiver(USER_STOP, "Local\\BridgeReceiver"),
+            "--snapshot" => {
+                if let Some(path) = std::env::args().nth(2) {
+                    ui::snapshot(&path);
+                }
+            }
+            // Opened by a person: show the code of whichever receiver is running.
+            _ => {
+                if !open_running() {
+                    // Without the service: works on the unlocked desktop only.
+                    run_receiver(USER_STOP, "Local\\BridgeReceiver");
+                }
+            }
         }
     }
 }
@@ -993,10 +1069,22 @@ unsafe fn run_receiver(stop_name: &str, instance_name: &str) {
     }
     tray(window, NIM_ADD);
 
+    let system = SYSTEM_AGENT.load(Ordering::Relaxed);
+    let show = show_event(if system { AGENT_SHOW } else { USER_SHOW });
+    if !system {
+        ui::show(); // a person started it
+    }
+    let events = [stop, show];
+    let count = if show.is_null() { 1 } else { 2 };
+
     let mut message: MSG = zeroed();
     loop {
-        let woke = MsgWaitForMultipleObjects(1, &stop, 0, INFINITE, QS_ALLINPUT);
-        if woke != WAIT_OBJECT_0 + 1 {
+        let woke = MsgWaitForMultipleObjects(count, events.as_ptr(), 0, INFINITE, QS_ALLINPUT);
+        if count == 2 && woke == WAIT_OBJECT_0 + 1 {
+            ui::show();
+            continue;
+        }
+        if woke != WAIT_OBJECT_0 + count {
             break; // stop requested or wait failed
         }
         let mut quit = false;

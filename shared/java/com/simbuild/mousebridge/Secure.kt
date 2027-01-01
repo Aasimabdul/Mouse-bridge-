@@ -105,6 +105,13 @@ internal class SecureChannel(
     }
 }
 
+/** Shows the PC that this phone's owner read the 4-digit code off its screen. */
+internal fun codeProof(secret: ByteArray, code: String): ByteArray = Mac.getInstance("HmacSHA256").run {
+    init(SecretKeySpec(secret, "HmacSHA256"))
+    update("bridge code".toByteArray(Charsets.US_ASCII))
+    doFinal(code.toByteArray(Charsets.US_ASCII))
+}
+
 /** An uncompressed P-256 point. */
 internal const val PUBLIC_LENGTH = 65
 
