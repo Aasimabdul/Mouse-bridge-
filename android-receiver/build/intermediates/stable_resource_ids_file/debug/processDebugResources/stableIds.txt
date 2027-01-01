@@ -1,0 +1,5 @@
+com.simbuild.bridgereceiver:string/service_description = 0x7f030000
+com.simbuild.bridgereceiver:xml/receiver_service = 0x7f040000
+com.simbuild.bridgereceiver:mipmap/ic_launcher = 0x7f020000
+com.simbuild.bridgereceiver:drawable/ic_foreground = 0x7f010001
+com.simbuild.bridgereceiver:drawable/ic_background = 0x7f010000

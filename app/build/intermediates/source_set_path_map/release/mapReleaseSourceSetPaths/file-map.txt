@@ -1,0 +1,8 @@
+com.simbuild.mousebridge.app-pngs-0 /home/runner/work/Mouse-bridge-/Mouse-bridge-/app/build/generated/res/pngs/release
+com.simbuild.mousebridge.app-resValues-1 /home/runner/work/Mouse-bridge-/Mouse-bridge-/app/build/generated/res/resValues/release
+com.simbuild.mousebridge.app-packageReleaseResources-2 /home/runner/work/Mouse-bridge-/Mouse-bridge-/app/build/intermediates/incremental/release/packageReleaseResources/merged.dir
+com.simbuild.mousebridge.app-packageReleaseResources-3 /home/runner/work/Mouse-bridge-/Mouse-bridge-/app/build/intermediates/incremental/release/packageReleaseResources/stripped.dir
+com.simbuild.mousebridge.app-merged-not-compiled-resources-4 /home/runner/work/Mouse-bridge-/Mouse-bridge-/app/build/intermediates/merged-not-compiled-resources/release
+com.simbuild.mousebridge.app-release-5 /home/runner/work/Mouse-bridge-/Mouse-bridge-/app/build/intermediates/merged_res/release/mergeReleaseResources
+com.simbuild.mousebridge.app-main-6 /home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/res
+com.simbuild.mousebridge.app-release-7 /home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/release/res

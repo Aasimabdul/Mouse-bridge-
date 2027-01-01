@@ -1,0 +1,3 @@
+com.simbuild.mousebridge:mipmap/ic_launcher = 0x7f020000
+com.simbuild.mousebridge:drawable/ic_foreground = 0x7f010001
+com.simbuild.mousebridge:drawable/ic_background = 0x7f010000

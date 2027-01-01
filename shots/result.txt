@@ -1,0 +1,15 @@
+code on screen: 0491
+receiver shows a code: PASS 
+code on screen: 2218
+wrong code refused: PASS 
+right code pairs: PASS 
+encrypted login: PASS 
+name reply: PASS Android SDK built for x86_64
+scroll changes screen: PASS 
+typed screen: com.android.settings.intelligence/.search.SearchActivity
+middle click goes home: PASS com.android.launcher3/.uioverrides.QuickstepLauncher
+right click goes back: PASS com.android.launcher3/.uioverrides.QuickstepLauncher
+code on screen: 2092
+guessing is limited: PASS 
+no crash: PASS 
+done

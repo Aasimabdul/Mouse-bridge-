@@ -1,0 +1,13 @@
+--------- beginning of kernel
+--------- beginning of main
+--------- beginning of system
+01-01 11:18:22.471  2462  2462 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 11:18:22.472  2462  2462 I AndroidRuntime: Using default boot image
+01-01 11:18:22.472  2462  2462 I AndroidRuntime: Leaving lock profiling enabled
+01-01 11:18:22.512  2462  2462 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+01-01 11:18:22.521  2462  2462 D AndroidRuntime: Shutting down VM
+01-01 11:18:36.394  2520  2520 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-01 11:18:36.395  2520  2520 I AndroidRuntime: Using default boot image
+01-01 11:18:36.395  2520  2520 I AndroidRuntime: Leaving lock profiling enabled
+01-01 11:18:36.438  2520  2520 D AndroidRuntime: Calling main entry com.android.commands.input.Input
+01-01 11:18:36.441  2520  2520 D AndroidRuntime: Shutting down VM

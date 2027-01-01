@@ -1,0 +1,1782 @@
+# compiler: R8
+# compiler_version: 8.7.18
+# min_api: 26
+# common_typos_disable
+# {"id":"com.android.tools.r8.mapping","version":"2.2"}
+# pg_map_id: af63f97
+# pg_map_hash: SHA-256 af63f97422cddd4167f8325e336722d2ac4bb42951e7a5c1cf303e4993716b43
+com.simbuild.bridgereceiver.InputInjector -> a.j:
+# {"id":"sourceFile","fileName":"InputInjector.kt"}
+    android.accessibilityservice.AccessibilityService service -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lcom/simbuild/bridgereceiver/ReceiverService;"}
+    android.os.Handler main -> b
+    android.view.WindowManager windows -> c
+    android.media.AudioManager audio -> d
+    float density -> e
+    float x -> f
+    float y -> g
+    int held -> h
+    long downAt -> i
+    android.graphics.Path path -> j
+    float downX -> k
+    float downY -> l
+    float travelled -> m
+    int scrollX -> n
+    int scrollY -> o
+    boolean scrolling -> p
+    boolean caps -> q
+    android.view.accessibility.AccessibilityNodeInfo secretNode -> r
+    java.lang.StringBuilder secretText -> s
+    com.simbuild.bridgereceiver.InputInjector$Pointer pointer -> t
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/h;"}
+    boolean shown -> u
+    android.view.WindowManager$LayoutParams params -> v
+    java.lang.Runnable hide -> w
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/g;"}
+    0:4:void <init>(android.accessibilityservice.AccessibilityService):42:42 -> <init>
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/simbuild/bridgereceiver/ReceiverService;)V"}
+    5:15:void <init>(android.accessibilityservice.AccessibilityService):43:43 -> <init>
+    16:25:void <init>(android.accessibilityservice.AccessibilityService):44:44 -> <init>
+    26:35:void <init>(android.accessibilityservice.AccessibilityService):45:45 -> <init>
+    36:49:void <init>(android.accessibilityservice.AccessibilityService):46:46 -> <init>
+    50:51:void <init>(android.accessibilityservice.AccessibilityService):48:48 -> <init>
+    52:53:void <init>(android.accessibilityservice.AccessibilityService):49:49 -> <init>
+    54:60:void <init>(android.accessibilityservice.AccessibilityService):61:61 -> <init>
+    61:67:void <init>(android.accessibilityservice.AccessibilityService):63:63 -> <init>
+    68:90:void <init>(android.accessibilityservice.AccessibilityService):65:65 -> <init>
+    91:92:void <init>(android.accessibilityservice.AccessibilityService):72:72 -> <init>
+    93:96:void <init>(android.accessibilityservice.AccessibilityService):73:73 -> <init>
+    97:99:void <init>(android.accessibilityservice.AccessibilityService):74:74 -> <init>
+    100:101:void <init>(android.accessibilityservice.AccessibilityService):71:71 -> <init>
+    102:110:void <init>(android.accessibilityservice.AccessibilityService):77:77 -> <init>
+    0:24:android.accessibilityservice.InputMethod$AccessibilityInputConnection connection():268:268 -> a
+    25:29:android.accessibilityservice.InputMethod$AccessibilityInputConnection connection():269:269 -> a
+    0:6:void edit(kotlin.jvm.functions.Function3):362:362 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Li/c;)V"}
+    7:12:void edit(kotlin.jvm.functions.Function3):364:364 -> b
+    13:14:void edit(kotlin.jvm.functions.Function3):365:365 -> b
+    15:18:boolean kotlin.jvm.internal.Intrinsics.areEqual(java.lang.Object,java.lang.Object):169:169 -> b
+    15:18:void edit(kotlin.jvm.functions.Function3):365 -> b
+    19:40:void edit(kotlin.jvm.functions.Function3):365:365 -> b
+    41:43:java.lang.StringBuilder kotlin.text.StringsKt__StringBuilderJVMKt.clear(java.lang.StringBuilder):65:65 -> b
+    41:43:void edit(kotlin.jvm.functions.Function3):365 -> b
+    44:46:void edit(kotlin.jvm.functions.Function3):366:366 -> b
+    47:68:void edit(kotlin.jvm.functions.Function3):369:369 -> b
+    69:72:void edit(kotlin.jvm.functions.Function3):371:371 -> b
+    73:76:void edit(kotlin.jvm.functions.Function3):372:372 -> b
+    77:86:void edit(kotlin.jvm.functions.Function3):373:373 -> b
+    87:90:void edit(kotlin.jvm.functions.Function3):374:374 -> b
+    91:94:void edit(kotlin.jvm.functions.Function3):375:375 -> b
+    95:109:void edit(kotlin.jvm.functions.Function3):377:377 -> b
+    110:121:void edit(kotlin.jvm.functions.Function3):378:378 -> b
+    122:137:void edit(kotlin.jvm.functions.Function3):379:379 -> b
+    138:142:void edit(kotlin.jvm.functions.Function3):380:380 -> b
+    143:153:void edit(kotlin.jvm.functions.Function3):381:381 -> b
+    154:156:void edit(kotlin.jvm.functions.Function3):380:380 -> b
+    157:161:void edit(kotlin.jvm.functions.Function3):383:383 -> b
+    162:166:void edit(kotlin.jvm.functions.Function3):384:384 -> b
+    167:173:void edit(kotlin.jvm.functions.Function3):385:385 -> b
+    174:177:void edit(kotlin.jvm.functions.Function3):383:383 -> b
+    0:18:android.view.accessibility.AccessibilityNodeInfo focused():332:332 -> c
+    0:4:void gesture(android.graphics.Path,long,kotlin.jvm.functions.Function0):153:153 -> d
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Landroid/graphics/Path;JLi/a;)V"}
+    5:18:void gesture(android.graphics.Path,long,kotlin.jvm.functions.Function0):154:154 -> d
+    19:22:void gesture(android.graphics.Path,long,kotlin.jvm.functions.Function0):155:155 -> d
+    23:27:void gesture(android.graphics.Path,long,kotlin.jvm.functions.Function0):156:156 -> d
+    28:41:void gesture(android.graphics.Path,long,kotlin.jvm.functions.Function0):160:160 -> d
+    0:5:void global(int):197:197 -> e
+    0:10:void media(int):260:260 -> f
+    11:20:void media(int):261:261 -> f
+    0:5:void navigate(int):281:281 -> g
+    6:9:void navigate(int):282:282 -> g
+    10:21:void navigate(int):283:283 -> g
+    22:27:void navigate(int):287:287 -> g
+    28:33:void navigate(int):285:285 -> g
+    34:39:void navigate(int):288:288 -> g
+    40:43:void navigate(int):286:286 -> g
+    0:6:void press(int):273:273 -> h
+    7:10:void press(int):274:274 -> h
+    11:24:void press(int):275:275 -> h
+    25:35:void press(int):276:276 -> h
+    0:12:void scroll(int,int):165:165 -> i
+    13:21:void scroll(int,int):166:166 -> i
+    22:29:void scroll(int,int):167:167 -> i
+    0:13:android.graphics.Point screen():80:80 -> j
+    0:13:void showPointer():83 -> j
+    14:20:void showPointer():84:84 -> j
+    21:28:void showPointer():85:85 -> j
+    29:34:void showPointer():86:86 -> j
+    35:48:void showPointer():89:89 -> j
+    49:60:void showPointer():90:90 -> j
+    61:68:void showPointer():91:91 -> j
+    69:70:void showPointer():92:92 -> j
+    71:84:void showPointer():93:93 -> j
+    85:86:void showPointer():94:94 -> j
+    87:95:void showPointer():95:95 -> j
+    96:99:void showPointer():96:96 -> j
+    0:8:void swipe():171:171 -> k
+    9:11:void swipe():172:172 -> k
+    12:28:android.graphics.Point screen():80:80 -> k
+    12:28:void swipe():173 -> k
+    29:31:void swipe():174:174 -> k
+    32:36:void swipe():176:176 -> k
+    37:41:void swipe():177:177 -> k
+    42:43:void swipe():178:178 -> k
+    44:45:void swipe():179:179 -> k
+    46:52:void swipe():181:181 -> k
+    53:59:void swipe():182:182 -> k
+    60:71:void swipe():183:183 -> k
+    72:84:void swipe():184:184 -> k
+    85:89:void swipe():185:185 -> k
+    90:93:void swipe():186:186 -> k
+    94:114:void swipe():187:187 -> k
+    115:116:void swipe():189:189 -> k
+    117:127:void swipe():190:190 -> k
+com.simbuild.bridgereceiver.InputInjector$$ExternalSyntheticApiModelOutline0 -> a.a:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    0:3:void a.InputInjector$$ExternalSyntheticApiModelOutline0.m(android.view.WindowManager$LayoutParams):0:0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+com.simbuild.bridgereceiver.InputInjector$$ExternalSyntheticApiModelOutline1 -> a.b:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    0:2:android.view.accessibility.AccessibilityNodeInfo$AccessibilityAction a.InputInjector$$ExternalSyntheticApiModelOutline1.m():0:0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+com.simbuild.bridgereceiver.InputInjector$$ExternalSyntheticApiModelOutline2 -> a.c:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    0:4:android.accessibilityservice.InputMethod$AccessibilityInputConnection a.InputInjector$$ExternalSyntheticApiModelOutline2.m(android.accessibilityservice.InputMethod):0:0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:4:android.accessibilityservice.InputMethod a.InputInjector$$ExternalSyntheticApiModelOutline2.m(com.simbuild.bridgereceiver.ReceiverService):0:0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:2:void a.InputInjector$$ExternalSyntheticApiModelOutline2.m():0:0 -> c
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:3:void a.InputInjector$$ExternalSyntheticApiModelOutline2.m(android.accessibilityservice.InputMethod$AccessibilityInputConnection,int):0:0 -> d
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:3:void a.InputInjector$$ExternalSyntheticApiModelOutline2.m(android.accessibilityservice.InputMethod$AccessibilityInputConnection,android.view.KeyEvent):0:0 -> e
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:5:void a.InputInjector$$ExternalSyntheticApiModelOutline2.m(android.accessibilityservice.InputMethod$AccessibilityInputConnection,java.lang.String):0:0 -> f
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:4:boolean a.InputInjector$$ExternalSyntheticApiModelOutline2.m(android.accessibilityservice.InputMethod):0:0 -> g
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:5:android.accessibilityservice.InputMethod a.InputInjector$$ExternalSyntheticApiModelOutline2.m$1(com.simbuild.bridgereceiver.ReceiverService):0:0 -> h
+      # {"id":"com.android.tools.r8.synthesized"}
+com.simbuild.bridgereceiver.InputInjector$$ExternalSyntheticLambda10 -> a.d:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.simbuild.bridgereceiver.InputInjector com.simbuild.bridgereceiver.InputInjector$$InternalSyntheticLambda$5$bd3bcdeed0316faa5898f721968e5867b34563be569ac4f6f5219e7633e3a362$0.f$0 -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/lang/Object;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:5:void a.InputInjector$$ExternalSyntheticLambda10.<init>(java.lang.Object):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    8:19:int com.simbuild.bridgereceiver.InputInjector.type$lambda$11(java.lang.String,java.lang.StringBuilder,int,int):341:341 -> a
+    8:19:java.lang.Integer a.InputInjector$$ExternalSyntheticLambda10.invoke(java.lang.StringBuilder,java.lang.Integer,java.lang.Integer):0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    20:24:java.lang.Integer a.InputInjector$$ExternalSyntheticLambda10.invoke(java.lang.StringBuilder,java.lang.Integer,java.lang.Integer):0:0 -> a
+    0:6:kotlin.Unit com.simbuild.bridgereceiver.InputInjector.swipe$lambda$7(com.simbuild.bridgereceiver.InputInjector):191:191 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"()V"}
+    7:10:kotlin.Unit com.simbuild.bridgereceiver.InputInjector.swipe$lambda$7(com.simbuild.bridgereceiver.InputInjector):192:192 -> b
+    2:6:kotlin.Unit com.simbuild.bridgereceiver.Server.session$lambda$12(com.simbuild.mousebridge.SecureChannel,byte[]):0:0 -> c
+    2:6:java.lang.Object a.InputInjector$$ExternalSyntheticLambda10.invoke(java.lang.Object):0 -> c
+      # {"id":"com.android.tools.r8.synthesized"}
+    7:10:java.io.OutputStream com.simbuild.mousebridge.SecureChannel.getOutput():74:74 -> c
+    7:10:kotlin.Unit com.simbuild.bridgereceiver.Server.session$lambda$12(com.simbuild.mousebridge.SecureChannel,byte[]):157 -> c
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    7:10:java.lang.Object a.InputInjector$$ExternalSyntheticLambda10.invoke(java.lang.Object):0 -> c
+    11:15:kotlin.Unit com.simbuild.bridgereceiver.Server.session$lambda$12(com.simbuild.mousebridge.SecureChannel,byte[]):157:157 -> c
+    11:15:java.lang.Object a.InputInjector$$ExternalSyntheticLambda10.invoke(java.lang.Object):0 -> c
+    16:18:kotlin.Unit com.simbuild.bridgereceiver.Server.session$lambda$12(com.simbuild.mousebridge.SecureChannel,byte[]):158:158 -> c
+    16:18:java.lang.Object a.InputInjector$$ExternalSyntheticLambda10.invoke(java.lang.Object):0 -> c
+    19:21:java.lang.Object a.InputInjector$$ExternalSyntheticLambda10.invoke(java.lang.Object):0:0 -> c
+com.simbuild.bridgereceiver.InputInjector$$ExternalSyntheticLambda11 -> a.e:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    boolean com.simbuild.bridgereceiver.InputInjector$$InternalSyntheticLambda$5$d026d43af8217e4bd87004bc52e378692a6a5b8543d662c6e6b55376435deb1e$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:5:void a.InputInjector$$ExternalSyntheticLambda11.<init>(boolean):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    10:13:int com.simbuild.bridgereceiver.InputInjector.erase$lambda$12(boolean,java.lang.StringBuilder,int,int):352:352 -> a
+    10:13:java.lang.Integer a.InputInjector$$ExternalSyntheticLambda11.invoke(java.lang.StringBuilder,java.lang.Integer,java.lang.Integer):0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    14:28:int com.simbuild.bridgereceiver.InputInjector.erase$lambda$12(boolean,java.lang.StringBuilder,int,int):353:353 -> a
+    14:28:java.lang.Integer a.InputInjector$$ExternalSyntheticLambda11.invoke(java.lang.StringBuilder,java.lang.Integer,java.lang.Integer):0 -> a
+    29:37:int com.simbuild.bridgereceiver.InputInjector.erase$lambda$12(boolean,java.lang.StringBuilder,int,int):354:354 -> a
+    29:37:java.lang.Integer a.InputInjector$$ExternalSyntheticLambda11.invoke(java.lang.StringBuilder,java.lang.Integer,java.lang.Integer):0 -> a
+    38:42:java.lang.Integer a.InputInjector$$ExternalSyntheticLambda11.invoke(java.lang.StringBuilder,java.lang.Integer,java.lang.Integer):0:0 -> a
+com.simbuild.bridgereceiver.InputInjector$$ExternalSyntheticLambda12 -> a.f:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    0:0:void a.InputInjector$$ExternalSyntheticLambda12.invoke() -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    4:8:java.lang.CharSequence com.simbuild.bridgereceiver.ReceiverActivity.address$lambda$27$lambda$26(java.net.Inet4Address):0:0 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/Object;)Ljava/lang/Object;"}
+    9:17:java.lang.CharSequence com.simbuild.bridgereceiver.ReceiverActivity.address$lambda$27$lambda$26(java.net.Inet4Address):176:176 -> c
+com.simbuild.bridgereceiver.InputInjector$$ExternalSyntheticLambda8 -> a.g:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int a.InputInjector$$ExternalSyntheticLambda8.$r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.simbuild.bridgereceiver.InputInjector com.simbuild.bridgereceiver.InputInjector$$InternalSyntheticLambda$1$56635935bda1627f5479bc027b8bc5ade7dba9f10f1d56d919e8ae60d6c5b863$1.f$0 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/j;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:7:void a.InputInjector$$ExternalSyntheticLambda8.<init>(a.InputInjector,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(La/j;I)V"}
+    8:10:void com.simbuild.bridgereceiver.InputInjector.releaseAll():146:146 -> run
+      # {"id":"com.android.tools.r8.residualsignature","signature":"()V"}
+    11:12:void com.simbuild.bridgereceiver.InputInjector.releaseAll():147:147 -> run
+    13:14:void com.simbuild.bridgereceiver.InputInjector.releaseAll():148:148 -> run
+    15:17:void com.simbuild.bridgereceiver.InputInjector.releaseAll():149:149 -> run
+    18:31:void com.simbuild.bridgereceiver.InputInjector.removePointer():100:100 -> run
+    18:31:void com.simbuild.bridgereceiver.InputInjector.hide$lambda$1(com.simbuild.bridgereceiver.InputInjector):77 -> run
+    32:35:void com.simbuild.bridgereceiver.InputInjector.removePointer():101:101 -> run
+    32:35:void com.simbuild.bridgereceiver.InputInjector.hide$lambda$1(com.simbuild.bridgereceiver.InputInjector):77 -> run
+com.simbuild.bridgereceiver.InputInjector$Pointer -> a.h:
+# {"id":"sourceFile","fileName":"InputInjector.kt"}
+    android.graphics.Paint paint -> a
+    0:2:void <init>(android.content.Context):395:395 -> <init>
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Landroid/accessibilityservice/AccessibilityService;)V"}
+    3:11:void <init>(android.content.Context):396:396 -> <init>
+    5:9:void onDraw(android.graphics.Canvas):398:398 -> onDraw
+    10:14:void onDraw(android.graphics.Canvas):399:399 -> onDraw
+    15:21:void onDraw(android.graphics.Canvas):400:400 -> onDraw
+    22:28:void onDraw(android.graphics.Canvas):401:401 -> onDraw
+    29:39:void onDraw(android.graphics.Canvas):402:402 -> onDraw
+    40:48:void onDraw(android.graphics.Canvas):403:403 -> onDraw
+    49:59:void onDraw(android.graphics.Canvas):404:404 -> onDraw
+    60:70:void onDraw(android.graphics.Canvas):405:405 -> onDraw
+    71:74:void onDraw(android.graphics.Canvas):406:406 -> onDraw
+    75:77:void onDraw(android.graphics.Canvas):407:407 -> onDraw
+    78:80:void onDraw(android.graphics.Canvas):408:408 -> onDraw
+    81:88:void onDraw(android.graphics.Canvas):410:410 -> onDraw
+    89:91:void onDraw(android.graphics.Canvas):411:411 -> onDraw
+    92:94:void onDraw(android.graphics.Canvas):412:412 -> onDraw
+    95:101:void onDraw(android.graphics.Canvas):413:413 -> onDraw
+    102:117:void onDraw(android.graphics.Canvas):414:414 -> onDraw
+    118:120:void onDraw(android.graphics.Canvas):415:415 -> onDraw
+    121:124:void onDraw(android.graphics.Canvas):416:416 -> onDraw
+com.simbuild.bridgereceiver.InputInjector$gesture$callback$1 -> a.i:
+# {"id":"sourceFile","fileName":"InputInjector.kt"}
+    kotlin.jvm.functions.Function0 $done -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Li/a;"}
+    2:5:void <init>(kotlin.jvm.functions.Function0):156:156 -> <init>
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Li/a;)V"}
+    0:5:void onCancelled(android.accessibilityservice.GestureDescription):158:158 -> onCancelled
+    0:5:void onCompleted(android.accessibilityservice.GestureDescription):157:157 -> onCompleted
+com.simbuild.bridgereceiver.PairCode -> a.l:
+# {"id":"sourceFile","fileName":"PairCode.kt"}
+    com.simbuild.bridgereceiver.PairCode INSTANCE -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/l;"}
+    java.lang.String code -> b
+    long shownAt -> c
+    long lockedAt -> d
+    int wrong -> e
+    java.lang.String note -> f
+    2:4:void <init>():13:13 -> <clinit>
+    2:4:void <clinit>():0 -> <clinit>
+    5:6:void <clinit>():0:0 -> <clinit>
+    7:15:void <clinit>():16:16 -> <clinit>
+    16:20:void <clinit>():17:17 -> <clinit>
+    21:22:void <clinit>():18:18 -> <clinit>
+    23:27:void <clinit>():21:21 -> <clinit>
+    3:12:boolean check(byte[],byte[],java.lang.String):44:44 -> a
+    13:24:boolean check(byte[],byte[],java.lang.String):45:45 -> a
+    25:26:boolean check(byte[],byte[],java.lang.String):46:46 -> a
+    27:32:boolean check(byte[],byte[],java.lang.String):47:47 -> a
+    33:38:boolean check(byte[],byte[],java.lang.String):48:48 -> a
+    39:42:boolean check(byte[],byte[],java.lang.String):49:49 -> a
+    43:46:boolean check(byte[],byte[],java.lang.String):51:51 -> a
+    47:55:boolean check(byte[],byte[],java.lang.String):52:52 -> a
+    56:61:boolean check(byte[],byte[],java.lang.String):53:53 -> a
+    62:67:boolean check(byte[],byte[],java.lang.String):54:54 -> a
+    68:71:boolean check(byte[],byte[],java.lang.String):55:55 -> a
+    72:75:boolean check(byte[],byte[],java.lang.String):57:57 -> a
+    0:32:java.lang.String fresh():24:24 -> b
+    1:4:com.simbuild.bridgereceiver.PairCode$State state():34:34 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"()I"}
+    5:17:com.simbuild.bridgereceiver.PairCode$State state():36:36 -> c
+    18:30:com.simbuild.bridgereceiver.PairCode$State state():37:37 -> c
+    31:35:com.simbuild.bridgereceiver.PairCode$State state():35:35 -> c
+com.simbuild.bridgereceiver.PairCode$State$EnumUnboxingSharedUtility -> a.k:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    0:0:void a.PairCode$State$EnumUnboxingSharedUtility.<clinit>() -> <clinit>
+      # {"id":"com.android.tools.r8.synthesized"}
+com.simbuild.bridgereceiver.ReceiverActivity -> com.simbuild.bridgereceiver.ReceiverActivity:
+# {"id":"sourceFile","fileName":"ReceiverActivity.kt"}
+    android.widget.TextView status -> a
+    android.widget.LinearLayout codeCard -> b
+    android.widget.LinearLayout codeRow -> c
+    java.util.List digits -> d
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/util/ArrayList;"}
+    android.widget.TextView note -> e
+    android.widget.TextView help -> f
+    android.os.Handler handler -> g
+    com.simbuild.bridgereceiver.ReceiverActivity$refresh$1 refresh -> h
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/o;"}
+    int $r8$clinit -> i
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:2:android.os.Handler access$getHandler$p(com.simbuild.bridgereceiver.ReceiverActivity):31:31 -> <init>
+    0:2:void <init>():31 -> <init>
+    3:13:void <init>():38:38 -> <init>
+    14:21:void <init>():39:39 -> <init>
+    1:13:int dp(int):46:46 -> a
+    0:16:void onCreate$add(android.widget.LinearLayout,com.simbuild.bridgereceiver.ReceiverActivity,android.view.View,int):67:67 -> b
+    5:8:void onCreate$button(com.simbuild.bridgereceiver.ReceiverActivity,android.widget.LinearLayout,java.lang.String,kotlin.jvm.functions.Function0):107:107 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/simbuild/bridgereceiver/ReceiverActivity;Landroid/widget/LinearLayout;Ljava/lang/String;Li/a;)V"}
+    9:16:android.graphics.drawable.GradientDrawable rounded(int,int):48:48 -> c
+    9:16:void onCreate$button(com.simbuild.bridgereceiver.ReceiverActivity,android.widget.LinearLayout,java.lang.String,kotlin.jvm.functions.Function0):108 -> c
+    17:21:android.graphics.drawable.GradientDrawable rounded(int,int):49:49 -> c
+    17:21:void onCreate$button(com.simbuild.bridgereceiver.ReceiverActivity,android.widget.LinearLayout,java.lang.String,kotlin.jvm.functions.Function0):108 -> c
+    22:29:android.graphics.drawable.GradientDrawable rounded(int,int):50:50 -> c
+    22:29:void onCreate$button(com.simbuild.bridgereceiver.ReceiverActivity,android.widget.LinearLayout,java.lang.String,kotlin.jvm.functions.Function0):108 -> c
+    30:32:void onCreate$button(com.simbuild.bridgereceiver.ReceiverActivity,android.widget.LinearLayout,java.lang.String,kotlin.jvm.functions.Function0):108:108 -> c
+    33:39:void onCreate$button(com.simbuild.bridgereceiver.ReceiverActivity,android.widget.LinearLayout,java.lang.String,kotlin.jvm.functions.Function0):109:109 -> c
+    40:47:void onCreate$button(com.simbuild.bridgereceiver.ReceiverActivity,android.widget.LinearLayout,java.lang.String,kotlin.jvm.functions.Function0):110:110 -> c
+    48:50:void onCreate$button(com.simbuild.bridgereceiver.ReceiverActivity,android.widget.LinearLayout,java.lang.String,kotlin.jvm.functions.Function0):111:111 -> c
+    51:56:void onCreate$button(com.simbuild.bridgereceiver.ReceiverActivity,android.widget.LinearLayout,java.lang.String,kotlin.jvm.functions.Function0):112:112 -> c
+    57:65:void onCreate$button(com.simbuild.bridgereceiver.ReceiverActivity,android.widget.LinearLayout,java.lang.String,kotlin.jvm.functions.Function0):113:113 -> c
+    66:72:void onCreate$button(com.simbuild.bridgereceiver.ReceiverActivity,android.widget.LinearLayout,java.lang.String,kotlin.jvm.functions.Function0):114:114 -> c
+    73:75:void onCreate$button(com.simbuild.bridgereceiver.ReceiverActivity,android.widget.LinearLayout,java.lang.String,kotlin.jvm.functions.Function0):113:113 -> c
+    76:85:void onCreate$button(com.simbuild.bridgereceiver.ReceiverActivity,android.widget.LinearLayout,java.lang.String,kotlin.jvm.functions.Function0):115:115 -> c
+    86:89:void onCreate$button(com.simbuild.bridgereceiver.ReceiverActivity,android.widget.LinearLayout,java.lang.String,kotlin.jvm.functions.Function0):107:107 -> c
+    0:4:android.widget.TextView text(java.lang.String,float,int):53:53 -> d
+    5:7:android.widget.TextView text(java.lang.String,float,int):54:54 -> d
+    8:10:android.widget.TextView text(java.lang.String,float,int):55:55 -> d
+    11:15:android.widget.TextView text(java.lang.String,float,int):56:56 -> d
+    16:19:android.widget.TextView text(java.lang.String,float,int):57:57 -> d
+    2:4:void onCreate(android.os.Bundle):61:61 -> onCreate
+    5:10:void onCreate(android.os.Bundle):62:62 -> onCreate
+    11:15:void onCreate(android.os.Bundle):63:63 -> onCreate
+    16:36:void onCreate(android.os.Bundle):64:64 -> onCreate
+    37:50:void onCreate(android.os.Bundle):69:69 -> onCreate
+    51:53:void onCreate(android.os.Bundle):70:70 -> onCreate
+    54:59:void onCreate(android.os.Bundle):71:71 -> onCreate
+    60:62:void onCreate$add$default(android.widget.LinearLayout,com.simbuild.bridgereceiver.ReceiverActivity,android.view.View,int,int,java.lang.Object):66:66 -> onCreate
+    60:62:void onCreate(android.os.Bundle):69 -> onCreate
+    63:80:void onCreate(android.os.Bundle):73:73 -> onCreate
+    81:83:void onCreate(android.os.Bundle):74:74 -> onCreate
+    84:88:void onCreate(android.os.Bundle):76:76 -> onCreate
+    89:91:void onCreate(android.os.Bundle):77:77 -> onCreate
+    92:99:android.graphics.drawable.GradientDrawable rounded(int,int):48:48 -> onCreate
+    92:99:void onCreate(android.os.Bundle):78 -> onCreate
+    100:102:android.graphics.drawable.GradientDrawable rounded(int,int):49:49 -> onCreate
+    100:102:void onCreate(android.os.Bundle):78 -> onCreate
+    103:110:android.graphics.drawable.GradientDrawable rounded(int,int):50:50 -> onCreate
+    103:110:void onCreate(android.os.Bundle):78 -> onCreate
+    111:115:void onCreate(android.os.Bundle):78:78 -> onCreate
+    116:134:void onCreate(android.os.Bundle):79:79 -> onCreate
+    135:136:void onCreate(android.os.Bundle):76:76 -> onCreate
+    137:147:void onCreate(android.os.Bundle):81:81 -> onCreate
+    148:158:void onCreate(android.os.Bundle):82:82 -> onCreate
+    159:162:void onCreate(android.os.Bundle):83:83 -> onCreate
+    163:170:android.graphics.drawable.GradientDrawable rounded(int,int):48:48 -> onCreate
+    163:170:void onCreate(android.os.Bundle):84 -> onCreate
+    171:175:android.graphics.drawable.GradientDrawable rounded(int,int):49:49 -> onCreate
+    171:175:void onCreate(android.os.Bundle):84 -> onCreate
+    176:183:android.graphics.drawable.GradientDrawable rounded(int,int):50:50 -> onCreate
+    176:183:void onCreate(android.os.Bundle):84 -> onCreate
+    184:186:void onCreate(android.os.Bundle):84:84 -> onCreate
+    187:192:void onCreate(android.os.Bundle):85:85 -> onCreate
+    193:195:void onCreate(android.os.Bundle):86:86 -> onCreate
+    196:203:void onCreate(android.os.Bundle):82:82 -> onCreate
+    204:210:void onCreate(android.os.Bundle):89:89 -> onCreate
+    211:213:void onCreate(android.os.Bundle):90:90 -> onCreate
+    214:224:void onCreate(android.os.Bundle):91:91 -> onCreate
+    225:227:void onCreate(android.os.Bundle):92:92 -> onCreate
+    228:230:void onCreate(android.os.Bundle):93:93 -> onCreate
+    231:234:void onCreate(android.os.Bundle):94:94 -> onCreate
+    235:250:void kotlin.collections.CollectionsKt___CollectionsKt.forEach(java.lang.Iterable,kotlin.jvm.functions.Function1):1863:1863 -> onCreate
+    235:250:void onCreate(android.os.Bundle):94 -> onCreate
+    251:283:void onCreate(android.os.Bundle):95:95 -> onCreate
+    284:285:void onCreate(android.os.Bundle):89:89 -> onCreate
+    286:296:void onCreate(android.os.Bundle):98:98 -> onCreate
+    297:302:void onCreate(android.os.Bundle):99:99 -> onCreate
+    303:309:void onCreate(android.os.Bundle):100:100 -> onCreate
+    310:316:void onCreate(android.os.Bundle):101:101 -> onCreate
+    317:322:void onCreate(android.os.Bundle):103:103 -> onCreate
+    323:325:void onCreate(android.os.Bundle):104:104 -> onCreate
+    326:336:kotlin.Unit onCreate$lambda$16(com.simbuild.bridgereceiver.ReceiverActivity):118:118 -> onCreate
+    326:336:void onCreate(android.os.Bundle):118 -> onCreate
+    337:347:void onCreate(android.os.Bundle):119:119 -> onCreate
+    348:358:void onCreate(android.os.Bundle):122:122 -> onCreate
+    359:366:void onCreate(android.os.Bundle):129:129 -> onCreate
+    367:370:void onCreate(android.os.Bundle):130:130 -> onCreate
+    371:373:void onCreate(android.os.Bundle):131:131 -> onCreate
+    374:376:void onCreate(android.os.Bundle):132:132 -> onCreate
+    377:380:void onCreate(android.os.Bundle):129:129 -> onCreate
+    381:386:void onCreate(android.os.Bundle):101:101 -> onCreate
+    387:391:void onCreate(android.os.Bundle):100:100 -> onCreate
+    392:396:void onCreate(android.os.Bundle):98:98 -> onCreate
+    397:402:void onCreate(android.os.Bundle):94:94 -> onCreate
+    0:6:void onPause():150:150 -> onPause
+    7:10:void onPause():151:151 -> onPause
+    0:2:void onResume():145:145 -> onResume
+    3:8:void onResume():146:146 -> onResume
+com.simbuild.bridgereceiver.ReceiverActivity$$ExternalSyntheticLambda0 -> a.m:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int a.ReceiverActivity$$ExternalSyntheticLambda0.$r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.simbuild.bridgereceiver.ReceiverActivity com.simbuild.bridgereceiver.ReceiverActivity$$InternalSyntheticLambda$1$cc1569f533ad8b9f3b4c4bd2fae7a69ac2b0fac563e221092b16dee66d4be812$0.f$0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:7:void a.ReceiverActivity$$ExternalSyntheticLambda0.<init>(com.simbuild.bridgereceiver.ReceiverActivity,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    12:18:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$20(com.simbuild.bridgereceiver.ReceiverActivity):123:123 -> b
+    12:18:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    19:22:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$20(com.simbuild.bridgereceiver.ReceiverActivity):124:124 -> b
+    19:22:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+    23:30:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$20(com.simbuild.bridgereceiver.ReceiverActivity):125:125 -> b
+    23:30:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+    31:35:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$20(com.simbuild.bridgereceiver.ReceiverActivity):206:206 -> b
+    31:35:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+    36:52:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$20(com.simbuild.bridgereceiver.ReceiverActivity):207:207 -> b
+    36:52:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+    53:55:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$20(com.simbuild.bridgereceiver.ReceiverActivity):125:125 -> b
+    53:55:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+    56:63:boolean kotlin.text.StringsKt__StringsJVMKt.startsWith(java.lang.String,java.lang.String,boolean):419:419 -> b
+    56:63:boolean kotlin.text.StringsKt__StringsJVMKt.startsWith$default(java.lang.String,java.lang.String,boolean,int,java.lang.Object):417 -> b
+    56:63:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$20(com.simbuild.bridgereceiver.ReceiverActivity):125 -> b
+    56:63:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+    64:67:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$20(com.simbuild.bridgereceiver.ReceiverActivity):207:207 -> b
+    64:67:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+    68:83:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$20(com.simbuild.bridgereceiver.ReceiverActivity):209:209 -> b
+    68:83:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+    84:87:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$20(com.simbuild.bridgereceiver.ReceiverActivity):125:125 -> b
+    84:87:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+    88:90:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$20(com.simbuild.bridgereceiver.ReceiverActivity):126:126 -> b
+    88:90:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+    91:100:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$20(com.simbuild.bridgereceiver.ReceiverActivity):127:127 -> b
+    91:100:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+    101:102:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0:0 -> b
+    103:131:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$17(com.simbuild.bridgereceiver.ReceiverActivity):120:120 -> b
+    103:131:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+    132:135:void com.simbuild.bridgereceiver.ReceiverActivity.open(android.content.Intent):138:138 -> b
+    132:135:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$17(com.simbuild.bridgereceiver.ReceiverActivity):120 -> b
+    132:135:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+    136:143:void com.simbuild.bridgereceiver.ReceiverActivity.open(android.content.Intent):140:140 -> b
+    136:143:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$17(com.simbuild.bridgereceiver.ReceiverActivity):120 -> b
+    136:143:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+    144:145:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0:0 -> b
+    146:155:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$16(com.simbuild.bridgereceiver.ReceiverActivity):118:118 -> b
+    146:155:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+    156:159:void com.simbuild.bridgereceiver.ReceiverActivity.open(android.content.Intent):138:138 -> b
+    156:159:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$16(com.simbuild.bridgereceiver.ReceiverActivity):118 -> b
+    156:159:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+    160:167:void com.simbuild.bridgereceiver.ReceiverActivity.open(android.content.Intent):140:140 -> b
+    160:167:kotlin.Unit com.simbuild.bridgereceiver.ReceiverActivity.onCreate$lambda$16(com.simbuild.bridgereceiver.ReceiverActivity):118 -> b
+    160:167:void a.ReceiverActivity$$ExternalSyntheticLambda0.invoke():0 -> b
+com.simbuild.bridgereceiver.ReceiverActivity$$ExternalSyntheticLambda3 -> a.n:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    kotlin.jvm.functions.Function0 com.simbuild.bridgereceiver.ReceiverActivity$$InternalSyntheticLambda$2$9e20a5ee19a3e0984a0b097b2974a7b4b32cbb2f6665c7f9eb13a84ca7f73b9c$0.f$0 -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Li/a;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:5:void a.ReceiverActivity$$ExternalSyntheticLambda3.<init>(i.Function0):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Li/a;)V"}
+    2:7:void com.simbuild.bridgereceiver.ReceiverActivity.onCreate$button$lambda$15$lambda$14(kotlin.jvm.functions.Function0,android.view.View):115:115 -> onClick
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Landroid/view/View;)V"}
+com.simbuild.bridgereceiver.ReceiverActivity$refresh$1 -> a.o:
+# {"id":"sourceFile","fileName":"ReceiverActivity.kt"}
+    com.simbuild.bridgereceiver.ReceiverActivity this$0 -> a
+    0:2:void <init>(com.simbuild.bridgereceiver.ReceiverActivity):39:39 -> <init>
+    3:5:void <init>(com.simbuild.bridgereceiver.ReceiverActivity):0:0 -> <init>
+    0:3:void run():41:41 -> run
+    4:6:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31:31 -> run
+    4:6:void run():41 -> run
+    7:8:void com.simbuild.bridgereceiver.ReceiverActivity.update():155:155 -> run
+    7:8:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    7:8:void run():41 -> run
+    9:10:boolean com.simbuild.bridgereceiver.ReceiverService.access$getRunning$cp():12:12 -> run
+    9:10:boolean com.simbuild.bridgereceiver.ReceiverService$Companion.getRunning():52 -> run
+    9:10:void com.simbuild.bridgereceiver.ReceiverActivity.update():155 -> run
+    9:10:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    9:10:void run():41 -> run
+    11:25:void com.simbuild.bridgereceiver.ReceiverActivity.update():156:156 -> run
+    11:25:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    11:25:void run():41 -> run
+    26:41:void com.simbuild.bridgereceiver.ReceiverActivity.update():157:157 -> run
+    26:41:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    26:41:void run():41 -> run
+    42:56:void com.simbuild.bridgereceiver.ReceiverActivity.update():158:158 -> run
+    42:56:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    42:56:void run():41 -> run
+    57:67:void com.simbuild.bridgereceiver.ReceiverActivity.update():159:159 -> run
+    57:67:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    57:67:void run():41 -> run
+    68:78:void com.simbuild.bridgereceiver.ReceiverActivity.update():160:160 -> run
+    68:78:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    68:78:void run():41 -> run
+    79:80:void com.simbuild.bridgereceiver.ReceiverActivity.update():163:163 -> run
+    79:80:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    79:80:void run():41 -> run
+    81:81:java.lang.String com.simbuild.bridgereceiver.PairCode.show():0:0 -> run
+    81:81:void com.simbuild.bridgereceiver.ReceiverActivity.update():163 -> run
+    81:81:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    81:81:void run():41 -> run
+    82:87:java.lang.String com.simbuild.bridgereceiver.PairCode.show():28:28 -> run
+    82:87:void com.simbuild.bridgereceiver.ReceiverActivity.update():163 -> run
+    82:87:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    82:87:void run():41 -> run
+    88:90:java.lang.String com.simbuild.bridgereceiver.PairCode.show():29:29 -> run
+    88:90:void com.simbuild.bridgereceiver.ReceiverActivity.update():163 -> run
+    88:90:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    88:90:void run():41 -> run
+    91:94:void com.simbuild.bridgereceiver.ReceiverActivity.update():164:164 -> run
+    91:94:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    91:94:void run():41 -> run
+    95:115:void com.simbuild.bridgereceiver.ReceiverActivity.update():184:184 -> run
+    95:115:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    95:115:void run():41 -> run
+    116:128:void com.simbuild.bridgereceiver.ReceiverActivity.update():164:164 -> run
+    116:128:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    116:128:void run():41 -> run
+    129:136:void kotlin.collections.CollectionsKt__CollectionsKt.throwIndexOverflow():480:480 -> run
+    129:136:void com.simbuild.bridgereceiver.ReceiverActivity.update():184 -> run
+    129:136:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    129:136:void run():41 -> run
+    137:157:void com.simbuild.bridgereceiver.ReceiverActivity.update():165:165 -> run
+    137:157:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    137:157:void run():41 -> run
+    158:162:void com.simbuild.bridgereceiver.ReceiverActivity.update():166:166 -> run
+    158:162:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    158:162:void run():41 -> run
+    163:168:void com.simbuild.bridgereceiver.ReceiverActivity.update():167:167 -> run
+    163:168:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    163:168:void run():41 -> run
+    169:169:java.lang.String com.simbuild.bridgereceiver.PairCode.getNote():0:0 -> run
+    169:169:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    169:169:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    169:169:void run():41 -> run
+    170:172:java.lang.String com.simbuild.bridgereceiver.PairCode.getNote():21:21 -> run
+    170:172:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    170:172:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    170:172:void run():41 -> run
+    173:178:boolean kotlin.text.StringsKt__StringsKt.isBlank(java.lang.CharSequence):0:0 -> run
+    173:178:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    173:178:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    173:178:void run():41 -> run
+    179:188:boolean kotlin.text.StringsKt__StringsKt.isBlank(java.lang.CharSequence):1631:1631 -> run
+    179:188:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    179:188:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    179:188:void run():41 -> run
+    189:203:boolean kotlin.text.CharsKt__CharJVMKt.isWhitespace(char):103:103 -> run
+    189:203:boolean kotlin.text.StringsKt__StringsKt.isBlank(java.lang.CharSequence):312 -> run
+    189:203:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    189:203:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    189:203:void run():41 -> run
+    204:205:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():171:171 -> run
+    204:205:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    204:205:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    204:205:void run():41 -> run
+    206:221:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():172:172 -> run
+    206:221:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    206:221:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    206:221:void run():41 -> run
+    222:226:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():186:186 -> run
+    222:226:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    222:226:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    222:226:void run():41 -> run
+    227:243:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():187:187 -> run
+    227:243:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    227:243:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    227:243:void run():41 -> run
+    244:255:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():173:173 -> run
+    244:255:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    244:255:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    244:255:void run():41 -> run
+    256:261:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():187:187 -> run
+    256:261:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    256:261:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    256:261:void run():41 -> run
+    262:266:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():189:189 -> run
+    262:266:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    262:266:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    262:266:void run():41 -> run
+    267:280:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():190:190 -> run
+    267:280:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    267:280:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    267:280:void run():41 -> run
+    281:282:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():191:191 -> run
+    281:282:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    281:282:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    281:282:void run():41 -> run
+    283:298:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():174:174 -> run
+    283:298:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    283:298:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    283:298:void run():41 -> run
+    299:302:boolean kotlin.collections.CollectionsKt__MutableCollectionsKt.addAll(java.util.Collection,java.lang.Iterable):114:114 -> run
+    299:302:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():192 -> run
+    299:302:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    299:302:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    299:302:void run():41 -> run
+    303:307:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():195:195 -> run
+    303:307:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    303:307:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    303:307:void run():41 -> run
+    308:329:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():204:204 -> run
+    308:329:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    308:329:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    308:329:void run():41 -> run
+    330:344:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():176:176 -> run
+    330:344:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    330:344:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    330:344:void run():41 -> run
+    345:350:java.lang.Object kotlin.ResultKt.createFailure(java.lang.Throwable):122:122 -> run
+    345:350:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():171 -> run
+    345:350:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    345:350:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    345:350:void run():41 -> run
+    351:355:boolean kotlin.Result.isFailure-impl(java.lang.Object):38:38 -> run
+    351:355:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():177 -> run
+    351:355:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    351:355:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    351:355:void run():41 -> run
+    356:359:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():177:177 -> run
+    356:359:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    356:359:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    356:359:void run():41 -> run
+    360:369:boolean kotlin.text.StringsKt__StringsKt.isBlank(java.lang.CharSequence):1631:1631 -> run
+    360:369:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():177 -> run
+    360:369:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    360:369:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    360:369:void run():41 -> run
+    370:384:boolean kotlin.text.CharsKt__CharJVMKt.isWhitespace(char):103:103 -> run
+    370:384:boolean kotlin.text.StringsKt__StringsKt.isBlank(java.lang.CharSequence):312 -> run
+    370:384:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():177 -> run
+    370:384:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    370:384:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    370:384:void run():41 -> run
+    385:388:java.lang.String com.simbuild.bridgereceiver.ReceiverActivity.address():177:177 -> run
+    385:388:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    385:388:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    385:388:void run():41 -> run
+    389:399:void com.simbuild.bridgereceiver.ReceiverActivity.update():167:167 -> run
+    389:399:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    389:399:void run():41 -> run
+    400:401:java.lang.String com.simbuild.bridgereceiver.PairCode.getNote():21:21 -> run
+    400:401:void com.simbuild.bridgereceiver.ReceiverActivity.update():167 -> run
+    400:401:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    400:401:void run():41 -> run
+    402:407:void com.simbuild.bridgereceiver.ReceiverActivity.update():167:167 -> run
+    402:407:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    402:407:void run():41 -> run
+    408:413:void com.simbuild.bridgereceiver.ReceiverActivity.update():165:165 -> run
+    408:413:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    408:413:void run():41 -> run
+    414:420:void com.simbuild.bridgereceiver.ReceiverActivity.update():164:164 -> run
+    414:420:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    414:420:void run():41 -> run
+    421:422:java.lang.String com.simbuild.bridgereceiver.PairCode.show():29:29 -> run
+    421:422:void com.simbuild.bridgereceiver.ReceiverActivity.update():163 -> run
+    421:422:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    421:422:void run():41 -> run
+    423:424:void run():42:42 -> run
+    425:428:android.os.Handler com.simbuild.bridgereceiver.ReceiverActivity.access$getHandler$p(com.simbuild.bridgereceiver.ReceiverActivity):31:31 -> run
+    425:428:void run():42 -> run
+    429:432:void run():42:42 -> run
+    433:438:void com.simbuild.bridgereceiver.ReceiverActivity.update():160:160 -> run
+    433:438:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    433:438:void run():41 -> run
+    439:444:void com.simbuild.bridgereceiver.ReceiverActivity.update():159:159 -> run
+    439:444:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    439:444:void run():41 -> run
+    445:450:void com.simbuild.bridgereceiver.ReceiverActivity.update():158:158 -> run
+    445:450:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    445:450:void run():41 -> run
+    451:456:void com.simbuild.bridgereceiver.ReceiverActivity.update():157:157 -> run
+    451:456:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    451:456:void run():41 -> run
+    457:462:void com.simbuild.bridgereceiver.ReceiverActivity.update():156:156 -> run
+    457:462:void com.simbuild.bridgereceiver.ReceiverActivity.access$update(com.simbuild.bridgereceiver.ReceiverActivity):31 -> run
+    457:462:void run():41 -> run
+com.simbuild.bridgereceiver.ReceiverService -> com.simbuild.bridgereceiver.ReceiverService:
+# {"id":"sourceFile","fileName":"ReceiverService.kt"}
+    com.simbuild.bridgereceiver.Server server -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/u;"}
+    com.simbuild.bridgereceiver.InputInjector input -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/j;"}
+    boolean running -> c
+    0:3:boolean access$getRunning$cp():12:12 -> <init>
+    0:3:void <init>():12 -> <init>
+    0:5:android.accessibilityservice.InputMethod onCreateInputMethod():25:25 -> onCreateInputMethod
+    6:13:android.accessibilityservice.InputMethod onCreateInputMethod():26:26 -> onCreateInputMethod
+    14:21:android.accessibilityservice.InputMethod onCreateInputMethod():25:25 -> onCreateInputMethod
+    1:2:void stop():44:44 -> onDestroy
+    1:2:void onDestroy():39 -> onDestroy
+    3:10:void stop():45:45 -> onDestroy
+    3:10:void onDestroy():39 -> onDestroy
+    11:12:void stop():46:46 -> onDestroy
+    11:12:void onDestroy():39 -> onDestroy
+    13:16:void stop():47:47 -> onDestroy
+    13:16:void onDestroy():39 -> onDestroy
+    17:21:void com.simbuild.bridgereceiver.InputInjector.close():390:390 -> onDestroy
+    17:21:void stop():47 -> onDestroy
+    17:21:void onDestroy():39 -> onDestroy
+    22:32:void com.simbuild.bridgereceiver.InputInjector.removePointer():100:100 -> onDestroy
+    22:32:void com.simbuild.bridgereceiver.InputInjector.close():391 -> onDestroy
+    22:32:void stop():47 -> onDestroy
+    22:32:void onDestroy():39 -> onDestroy
+    33:34:void com.simbuild.bridgereceiver.InputInjector.removePointer():101:101 -> onDestroy
+    33:34:void com.simbuild.bridgereceiver.InputInjector.close():391 -> onDestroy
+    33:34:void stop():47 -> onDestroy
+    33:34:void onDestroy():39 -> onDestroy
+    35:36:void stop():48:48 -> onDestroy
+    35:36:void onDestroy():39 -> onDestroy
+    37:40:void onDestroy():40:40 -> onDestroy
+    0:4:void onServiceConnected():17:17 -> onServiceConnected
+    5:6:void onServiceConnected():18:18 -> onServiceConnected
+    7:11:void onServiceConnected():19:19 -> onServiceConnected
+    12:28:void com.simbuild.bridgereceiver.Server.start():54:54 -> onServiceConnected
+    12:28:void onServiceConnected():19 -> onServiceConnected
+    29:40:void com.simbuild.bridgereceiver.Server.start():55:55 -> onServiceConnected
+    29:40:void onServiceConnected():19 -> onServiceConnected
+    41:42:void com.simbuild.bridgereceiver.Server.start():54:54 -> onServiceConnected
+    41:42:void onServiceConnected():19 -> onServiceConnected
+    43:55:void com.simbuild.bridgereceiver.Server.start():56:56 -> onServiceConnected
+    43:55:void onServiceConnected():19 -> onServiceConnected
+    56:66:void com.simbuild.bridgereceiver.Server.start():57:57 -> onServiceConnected
+    56:66:void onServiceConnected():19 -> onServiceConnected
+    67:69:void onServiceConnected():19:19 -> onServiceConnected
+    70:72:void onServiceConnected():20:20 -> onServiceConnected
+    1:2:void stop():44:44 -> onUnbind
+    1:2:boolean onUnbind(android.content.Intent):34 -> onUnbind
+    3:10:void stop():45:45 -> onUnbind
+    3:10:boolean onUnbind(android.content.Intent):34 -> onUnbind
+    11:12:void stop():46:46 -> onUnbind
+    11:12:boolean onUnbind(android.content.Intent):34 -> onUnbind
+    13:16:void stop():47:47 -> onUnbind
+    13:16:boolean onUnbind(android.content.Intent):34 -> onUnbind
+    17:21:void com.simbuild.bridgereceiver.InputInjector.close():390:390 -> onUnbind
+    17:21:void stop():47 -> onUnbind
+    17:21:boolean onUnbind(android.content.Intent):34 -> onUnbind
+    22:32:void com.simbuild.bridgereceiver.InputInjector.removePointer():100:100 -> onUnbind
+    22:32:void com.simbuild.bridgereceiver.InputInjector.close():391 -> onUnbind
+    22:32:void stop():47 -> onUnbind
+    22:32:boolean onUnbind(android.content.Intent):34 -> onUnbind
+    33:34:void com.simbuild.bridgereceiver.InputInjector.removePointer():101:101 -> onUnbind
+    33:34:void com.simbuild.bridgereceiver.InputInjector.close():391 -> onUnbind
+    33:34:void stop():47 -> onUnbind
+    33:34:boolean onUnbind(android.content.Intent):34 -> onUnbind
+    35:37:void stop():48:48 -> onUnbind
+    35:37:boolean onUnbind(android.content.Intent):34 -> onUnbind
+com.simbuild.bridgereceiver.ReceiverService$Companion -> R8$$REMOVED$$CLASS$$0:
+# {"id":"sourceFile","fileName":"ReceiverService.kt"}
+com.simbuild.bridgereceiver.Server -> a.u:
+# {"id":"sourceFile","fileName":"Server.kt"}
+    android.content.Context context -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lcom/simbuild/bridgereceiver/ReceiverService;"}
+    com.simbuild.bridgereceiver.InputInjector input -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/j;"}
+    android.os.Handler main -> c
+    com.simbuild.mousebridge.PairStore pairs -> d
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lb/a;"}
+    java.util.concurrent.ConcurrentHashMap$KeySetView clients -> e
+    java.util.concurrent.Semaphore slots -> f
+    java.util.concurrent.Semaphore asking -> g
+    boolean closed -> h
+    java.net.ServerSocket tcp -> i
+    java.net.DatagramSocket udp -> j
+    android.net.wifi.WifiManager$MulticastLock multicast -> k
+    0:2:void <init>(android.content.Context,com.simbuild.bridgereceiver.InputInjector):36:36 -> <init>
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/simbuild/bridgereceiver/ReceiverService;La/j;)V"}
+    3:4:void <init>(android.content.Context,com.simbuild.bridgereceiver.InputInjector):37:37 -> <init>
+    5:6:void <init>(android.content.Context,com.simbuild.bridgereceiver.InputInjector):38:38 -> <init>
+    7:17:void <init>(android.content.Context,com.simbuild.bridgereceiver.InputInjector):40:40 -> <init>
+    18:24:void <init>(android.content.Context,com.simbuild.bridgereceiver.InputInjector):41:41 -> <init>
+    25:30:void <init>(android.content.Context,com.simbuild.bridgereceiver.InputInjector):42:42 -> <init>
+    31:38:void <init>(android.content.Context,com.simbuild.bridgereceiver.InputInjector):43:43 -> <init>
+    39:47:void <init>(android.content.Context,com.simbuild.bridgereceiver.InputInjector):44:44 -> <init>
+    4:14:int handle$short(byte[],int):168:168 -> a
+    4:14:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):169 -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"([BLjava/lang/StringBuilder;La/d;)V"}
+    15:26:int handle$short(byte[],int):168:168 -> a
+    15:26:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):170 -> a
+    27:28:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):171:171 -> a
+    29:32:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):172:172 -> a
+    33:41:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):173:173 -> a
+    42:50:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):186:186 -> a
+    51:53:java.lang.StringBuilder kotlin.text.StringsKt__StringBuilderJVMKt.clear(java.lang.StringBuilder):65:65 -> a
+    51:53:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):187 -> a
+    54:63:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):188:188 -> a
+    64:81:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):184:184 -> a
+    82:104:java.lang.String getName():51:51 -> a
+    82:104:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):181 -> a
+    105:129:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):181:181 -> a
+    130:147:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):182:182 -> a
+    148:156:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):179:179 -> a
+    157:165:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):178:178 -> a
+    166:174:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):177:177 -> a
+    175:183:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):176:176 -> a
+    184:192:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):175:175 -> a
+    193:201:void handle(byte[],java.lang.StringBuilder,kotlin.jvm.functions.Function1):174:174 -> a
+    6:10:void serve(java.net.Socket):93:93 -> b
+    11:13:void serve(java.net.Socket):94:94 -> b
+    14:23:void serve(java.net.Socket):95:95 -> b
+    24:29:void serve(java.net.Socket):96:96 -> b
+    30:36:void serve(java.net.Socket):97:97 -> b
+    37:42:void serve(java.net.Socket):98:98 -> b
+    43:46:void serve(java.net.Socket):99:99 -> b
+    47:60:void serve(java.net.Socket):100:100 -> b
+    61:65:void serve(java.net.Socket):101:101 -> b
+    66:70:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):107:107 -> b
+    66:70:void serve(java.net.Socket):101 -> b
+    71:79:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):108:108 -> b
+    71:79:void serve(java.net.Socket):101 -> b
+    80:89:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):109:109 -> b
+    80:89:void serve(java.net.Socket):101 -> b
+    90:93:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):111:111 -> b
+    90:93:void serve(java.net.Socket):101 -> b
+    94:111:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):112:112 -> b
+    94:111:void serve(java.net.Socket):101 -> b
+    112:117:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):114:114 -> b
+    112:117:void serve(java.net.Socket):101 -> b
+    118:119:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):112:112 -> b
+    118:119:void serve(java.net.Socket):101 -> b
+    120:122:void kotlin.NoWhenBranchMatchedException.<init>():9:9 -> b
+    120:122:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):112 -> b
+    120:122:void serve(java.net.Socket):101 -> b
+    123:125:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):112:112 -> b
+    123:125:void serve(java.net.Socket):101 -> b
+    126:129:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):113:113 -> b
+    126:129:void serve(java.net.Socket):101 -> b
+    130:134:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):116:116 -> b
+    130:134:void serve(java.net.Socket):101 -> b
+    135:138:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):117:117 -> b
+    135:138:void serve(java.net.Socket):101 -> b
+    139:144:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):118:118 -> b
+    139:144:void serve(java.net.Socket):101 -> b
+    145:146:byte[] com.simbuild.mousebridge.PhonePairing.getPublic():124:124 -> b
+    145:146:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):118 -> b
+    145:146:void serve(java.net.Socket):101 -> b
+    147:153:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):118:118 -> b
+    147:153:void serve(java.net.Socket):101 -> b
+    154:159:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):119:119 -> b
+    154:159:void serve(java.net.Socket):101 -> b
+    160:164:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):120:120 -> b
+    160:164:void serve(java.net.Socket):101 -> b
+    165:169:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):121:121 -> b
+    165:169:void serve(java.net.Socket):101 -> b
+    170:186:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):122:122 -> b
+    170:186:void serve(java.net.Socket):101 -> b
+    187:191:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):123:123 -> b
+    187:191:void serve(java.net.Socket):101 -> b
+    192:195:void com.simbuild.mousebridge.PairStore.save(java.lang.String,byte[]):19:19 -> b
+    192:195:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):123 -> b
+    192:195:void serve(java.net.Socket):101 -> b
+    196:212:void com.simbuild.mousebridge.PairStore.write(java.lang.String,byte[]):25:25 -> b
+    196:212:void com.simbuild.mousebridge.PairStore.save(java.lang.String,byte[]):19 -> b
+    196:212:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):123 -> b
+    196:212:void serve(java.net.Socket):101 -> b
+    213:218:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):124:124 -> b
+    213:218:void serve(java.net.Socket):101 -> b
+    219:221:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):126:126 -> b
+    219:221:void serve(java.net.Socket):101 -> b
+    222:224:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):128:128 -> b
+    222:224:void serve(java.net.Socket):101 -> b
+    225:229:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):132:132 -> b
+    225:229:void serve(java.net.Socket):101 -> b
+    230:230:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):112:112 -> b
+    230:230:void serve(java.net.Socket):101 -> b
+    231:234:void pair(java.net.Socket,java.io.DataInputStream,byte[],java.lang.String):132:132 -> b
+    231:234:void serve(java.net.Socket):101 -> b
+    235:237:void serve(java.net.Socket):102:102 -> b
+    238:242:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):137:137 -> b
+    238:242:void serve(java.net.Socket):102 -> b
+    243:246:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):138:138 -> b
+    243:246:void serve(java.net.Socket):102 -> b
+    247:251:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):139:139 -> b
+    247:251:void serve(java.net.Socket):102 -> b
+    252:255:byte[] com.simbuild.mousebridge.PairStore.secret(java.lang.String):17:17 -> b
+    252:255:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):139 -> b
+    252:255:void serve(java.net.Socket):102 -> b
+    256:271:byte[] com.simbuild.mousebridge.PairStore.read(java.lang.String):22:22 -> b
+    256:271:byte[] com.simbuild.mousebridge.PairStore.secret(java.lang.String):17 -> b
+    256:271:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):139 -> b
+    256:271:void serve(java.net.Socket):102 -> b
+    272:275:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):141:141 -> b
+    272:275:void serve(java.net.Socket):102 -> b
+    276:285:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):144:144 -> b
+    276:285:void serve(java.net.Socket):102 -> b
+    286:298:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):145:145 -> b
+    286:298:void serve(java.net.Socket):102 -> b
+    299:306:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):146:146 -> b
+    299:306:void serve(java.net.Socket):102 -> b
+    307:308:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):147:147 -> b
+    307:308:void serve(java.net.Socket):102 -> b
+    309:310:java.io.InputStream com.simbuild.mousebridge.SecureChannel.getInput():36:36 -> b
+    309:310:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):147 -> b
+    309:310:void serve(java.net.Socket):102 -> b
+    311:313:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):147:147 -> b
+    311:313:void serve(java.net.Socket):102 -> b
+    314:315:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):148:148 -> b
+    314:315:void serve(java.net.Socket):102 -> b
+    316:318:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):149:149 -> b
+    316:318:void serve(java.net.Socket):102 -> b
+    319:320:java.io.OutputStream com.simbuild.mousebridge.SecureChannel.getOutput():74:74 -> b
+    319:320:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):150 -> b
+    319:320:void serve(java.net.Socket):102 -> b
+    321:323:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):150:150 -> b
+    321:323:void serve(java.net.Socket):102 -> b
+    324:325:java.io.OutputStream com.simbuild.mousebridge.SecureChannel.getOutput():74:74 -> b
+    324:325:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):151 -> b
+    324:325:void serve(java.net.Socket):102 -> b
+    326:330:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):151:151 -> b
+    326:330:void serve(java.net.Socket):102 -> b
+    331:333:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):152:152 -> b
+    331:333:void serve(java.net.Socket):102 -> b
+    334:338:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):153:153 -> b
+    334:338:void serve(java.net.Socket):102 -> b
+    339:342:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):155:155 -> b
+    339:342:void serve(java.net.Socket):102 -> b
+    343:350:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):156:156 -> b
+    343:350:void serve(java.net.Socket):102 -> b
+    351:356:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):160:160 -> b
+    351:356:void serve(java.net.Socket):102 -> b
+    357:382:void session(java.net.Socket,java.io.DataInputStream,java.lang.String):163:163 -> b
+    357:382:void serve(java.net.Socket):102 -> b
+    1:2:void close():222:222 -> close
+    3:9:void close():223:223 -> close
+    10:16:void close():224:224 -> close
+    17:23:void close():225:225 -> close
+    24:39:void close():231:231 -> close
+    40:43:void close():225:225 -> close
+    44:51:void close():226:226 -> close
+com.simbuild.bridgereceiver.Server$$ExternalSyntheticLambda0 -> a.p:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int a.Server$$ExternalSyntheticLambda0.$r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.simbuild.bridgereceiver.Server com.simbuild.bridgereceiver.Server$$InternalSyntheticLambda$1$dead160453dd5dca223df5f8fcda941a78372bfb71d1fd9b590602b759d4057c$0.f$0 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/u;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:7:void a.Server$$ExternalSyntheticLambda0.<init>(a.Server,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(La/u;I)V"}
+    7:10:void com.simbuild.bridgereceiver.Server.discovery():195:195 -> b
+    7:10:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    7:10:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    11:16:void com.simbuild.bridgereceiver.Server.discovery():197:197 -> b
+    11:16:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    11:16:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    17:19:void com.simbuild.bridgereceiver.Server.discovery():198:198 -> b
+    17:19:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    17:19:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    20:22:void com.simbuild.bridgereceiver.Server.discovery():199:199 -> b
+    20:22:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    20:22:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    23:34:void com.simbuild.bridgereceiver.Server.discovery():200:200 -> b
+    23:34:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    23:34:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    35:36:void com.simbuild.bridgereceiver.Server.discovery():201:201 -> b
+    35:36:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    35:36:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    37:40:void com.simbuild.bridgereceiver.Server.discovery():202:202 -> b
+    37:40:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    37:40:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    41:45:void com.simbuild.bridgereceiver.Server.discovery():203:203 -> b
+    41:45:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    41:45:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    46:48:void com.simbuild.bridgereceiver.Server.discovery():204:204 -> b
+    46:48:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    46:48:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    49:60:void com.simbuild.bridgereceiver.Server.discovery():205:205 -> b
+    49:60:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    49:60:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    61:74:java.lang.CharSequence kotlin.text.StringsKt__StringsKt.trim(java.lang.CharSequence):1600:1600 -> b
+    61:74:void com.simbuild.bridgereceiver.Server.discovery():205 -> b
+    61:74:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    61:74:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    75:78:java.lang.CharSequence kotlin.text.StringsKt__StringsKt.trim(java.lang.CharSequence):1605:1605 -> b
+    75:78:void com.simbuild.bridgereceiver.Server.discovery():205 -> b
+    75:78:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    75:78:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    79:111:boolean kotlin.text.CharsKt__CharJVMKt.isWhitespace(char):103:103 -> b
+    79:111:java.lang.CharSequence kotlin.text.StringsKt__StringsKt.trim(java.lang.CharSequence):177 -> b
+    79:111:void com.simbuild.bridgereceiver.Server.discovery():205 -> b
+    79:111:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    79:111:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    112:115:java.lang.CharSequence kotlin.text.StringsKt__StringsKt.trim(java.lang.CharSequence):1620:1620 -> b
+    112:115:void com.simbuild.bridgereceiver.Server.discovery():205 -> b
+    112:115:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    112:115:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    116:127:void com.simbuild.bridgereceiver.Server.discovery():205:205 -> b
+    116:127:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    116:127:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    128:132:void com.simbuild.bridgereceiver.Server.discovery():207:207 -> b
+    128:132:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    128:132:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    133:139:void com.simbuild.bridgereceiver.Server.discovery():208:208 -> b
+    133:139:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    133:139:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    140:147:void com.simbuild.bridgereceiver.Server.discovery():209:209 -> b
+    140:147:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    140:147:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    148:150:void com.simbuild.bridgereceiver.Server.discovery():207:207 -> b
+    148:150:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    148:150:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    151:173:java.lang.String com.simbuild.bridgereceiver.Server.getName():51:51 -> b
+    151:173:void com.simbuild.bridgereceiver.Server.discovery():211 -> b
+    151:173:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    151:173:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    174:209:void com.simbuild.bridgereceiver.Server.discovery():211:211 -> b
+    174:209:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    174:209:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    210:227:void com.simbuild.bridgereceiver.Server.discovery():212:212 -> b
+    210:227:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    210:227:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    228:233:void com.simbuild.bridgereceiver.Server.discovery():207:207 -> b
+    228:233:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    228:233:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    234:244:void com.simbuild.bridgereceiver.Server.discovery():197:197 -> b
+    234:244:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    234:244:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    245:256:void com.simbuild.bridgereceiver.Server.discovery():216:216 -> b
+    245:256:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$2(com.simbuild.bridgereceiver.Server):57 -> b
+    245:256:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    257:258:void a.Server$$ExternalSyntheticLambda0.invoke():0:0 -> b
+    259:262:void com.simbuild.bridgereceiver.Server.listen():61:61 -> b
+    259:262:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$1(com.simbuild.bridgereceiver.Server):56 -> b
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    259:262:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    263:267:void com.simbuild.bridgereceiver.Server.listen():63:63 -> b
+    263:267:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$1(com.simbuild.bridgereceiver.Server):56 -> b
+    263:267:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    268:270:void com.simbuild.bridgereceiver.Server.listen():64:64 -> b
+    268:270:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$1(com.simbuild.bridgereceiver.Server):56 -> b
+    268:270:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    271:273:void com.simbuild.bridgereceiver.Server.listen():65:65 -> b
+    271:273:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$1(com.simbuild.bridgereceiver.Server):56 -> b
+    271:273:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    274:283:void com.simbuild.bridgereceiver.Server.listen():66:66 -> b
+    274:283:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$1(com.simbuild.bridgereceiver.Server):56 -> b
+    274:283:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    284:288:void com.simbuild.bridgereceiver.Server.listen():67:67 -> b
+    284:288:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$1(com.simbuild.bridgereceiver.Server):56 -> b
+    284:288:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    289:292:void com.simbuild.bridgereceiver.Server.listen():68:68 -> b
+    289:292:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$1(com.simbuild.bridgereceiver.Server):56 -> b
+    289:292:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    293:300:void com.simbuild.bridgereceiver.Server.listen():69:69 -> b
+    293:300:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$1(com.simbuild.bridgereceiver.Server):56 -> b
+    293:300:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    301:306:void com.simbuild.bridgereceiver.Server.listen():70:70 -> b
+    301:306:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$1(com.simbuild.bridgereceiver.Server):56 -> b
+    301:306:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    307:311:void com.simbuild.bridgereceiver.Server.listen():73:73 -> b
+    307:311:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$1(com.simbuild.bridgereceiver.Server):56 -> b
+    307:311:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    312:322:void com.simbuild.bridgereceiver.Server.listen():74:74 -> b
+    312:322:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$1(com.simbuild.bridgereceiver.Server):56 -> b
+    312:322:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    323:332:void com.simbuild.bridgereceiver.Server.listen():63:63 -> b
+    323:332:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$1(com.simbuild.bridgereceiver.Server):56 -> b
+    323:332:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+    333:343:void com.simbuild.bridgereceiver.Server.listen():87:87 -> b
+    333:343:kotlin.Unit com.simbuild.bridgereceiver.Server.start$lambda$1(com.simbuild.bridgereceiver.Server):56 -> b
+    333:343:void a.Server$$ExternalSyntheticLambda0.invoke():0 -> b
+com.simbuild.bridgereceiver.Server$$ExternalSyntheticLambda10 -> a.q:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int a.Server$$ExternalSyntheticLambda10.$r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.simbuild.bridgereceiver.Server com.simbuild.bridgereceiver.Server$$InternalSyntheticLambda$4$47dd3fb8ba12b7efca0f24a22eed32221b5b6afafa509058fe8cfba644e4d315$5.f$0 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/u;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    int com.simbuild.bridgereceiver.Server$$InternalSyntheticLambda$4$47dd3fb8ba12b7efca0f24a22eed32221b5b6afafa509058fe8cfba644e4d315$5.f$1 -> c
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:9:void a.Server$$ExternalSyntheticLambda10.<init>(a.Server,int,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(La/u;II)V"}
+    5:15:void com.simbuild.bridgereceiver.Server.handle$lambda$16(com.simbuild.bridgereceiver.Server,int):177:177 -> run
+      # {"id":"com.android.tools.r8.residualsignature","signature":"()V"}
+    16:26:void com.simbuild.bridgereceiver.Server.handle$lambda$15(com.simbuild.bridgereceiver.Server,int):176:176 -> run
+    27:30:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175:175 -> run
+    31:33:void com.simbuild.bridgereceiver.InputInjector.buttons(int):117:117 -> run
+    31:33:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    34:38:void com.simbuild.bridgereceiver.InputInjector.buttons(int):117:117 -> run
+    34:38:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    39:40:void com.simbuild.bridgereceiver.InputInjector.buttons(int):119:119 -> run
+    39:40:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    41:47:void com.simbuild.bridgereceiver.InputInjector.buttons(int):120:120 -> run
+    41:47:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    48:53:void com.simbuild.bridgereceiver.InputInjector.buttons(int):122:122 -> run
+    48:53:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    54:57:void com.simbuild.bridgereceiver.InputInjector.buttons(int):123:123 -> run
+    54:57:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    58:62:void com.simbuild.bridgereceiver.InputInjector.buttons(int):124:124 -> run
+    58:62:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    63:64:void com.simbuild.bridgereceiver.InputInjector.buttons(int):125:125 -> run
+    63:64:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    65:82:void com.simbuild.bridgereceiver.InputInjector.buttons(int):126:126 -> run
+    65:82:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    83:88:void com.simbuild.bridgereceiver.InputInjector.finishLeft():135:135 -> run
+    83:88:void com.simbuild.bridgereceiver.InputInjector.buttons(int):128 -> run
+    83:88:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    89:90:void com.simbuild.bridgereceiver.InputInjector.finishLeft():136:136 -> run
+    89:90:void com.simbuild.bridgereceiver.InputInjector.buttons(int):128 -> run
+    89:90:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    91:97:void com.simbuild.bridgereceiver.InputInjector.finishLeft():137:137 -> run
+    91:97:void com.simbuild.bridgereceiver.InputInjector.buttons(int):128 -> run
+    91:97:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    98:111:void com.simbuild.bridgereceiver.InputInjector.finishLeft():138:138 -> run
+    98:111:void com.simbuild.bridgereceiver.InputInjector.buttons(int):128 -> run
+    98:111:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    112:137:void com.simbuild.bridgereceiver.InputInjector.finishLeft():139:139 -> run
+    112:137:void com.simbuild.bridgereceiver.InputInjector.buttons(int):128 -> run
+    112:137:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    138:159:void com.simbuild.bridgereceiver.InputInjector.gesture$default(com.simbuild.bridgereceiver.InputInjector,android.graphics.Path,long,kotlin.jvm.functions.Function0,int,java.lang.Object):152:152 -> run
+    138:159:void com.simbuild.bridgereceiver.InputInjector.finishLeft():139 -> run
+    138:159:void com.simbuild.bridgereceiver.InputInjector.buttons(int):128 -> run
+    138:159:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    160:171:void com.simbuild.bridgereceiver.InputInjector.gesture$default(com.simbuild.bridgereceiver.InputInjector,android.graphics.Path,long,kotlin.jvm.functions.Function0,int,java.lang.Object):152:152 -> run
+    160:171:void com.simbuild.bridgereceiver.InputInjector.finishLeft():141 -> run
+    160:171:void com.simbuild.bridgereceiver.InputInjector.buttons(int):128 -> run
+    160:171:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    172:179:void com.simbuild.bridgereceiver.InputInjector.buttons(int):129:129 -> run
+    172:179:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    180:183:void com.simbuild.bridgereceiver.InputInjector.buttons(int):130:130 -> run
+    180:183:void com.simbuild.bridgereceiver.Server.handle$lambda$14(com.simbuild.bridgereceiver.Server,int):175 -> run
+    184:198:void com.simbuild.bridgereceiver.Server.handle$lambda$18(com.simbuild.bridgereceiver.Server,int):179:179 -> run
+    199:203:void com.simbuild.bridgereceiver.InputInjector.type(java.lang.String):0:0 -> run
+    199:203:void com.simbuild.bridgereceiver.Server.handle$lambda$18(com.simbuild.bridgereceiver.Server,int):179 -> run
+    204:209:void com.simbuild.bridgereceiver.InputInjector.type(java.lang.String):336:336 -> run
+    204:209:void com.simbuild.bridgereceiver.Server.handle$lambda$18(com.simbuild.bridgereceiver.Server,int):179 -> run
+    210:213:void com.simbuild.bridgereceiver.InputInjector.type(java.lang.String):338:338 -> run
+    210:213:void com.simbuild.bridgereceiver.Server.handle$lambda$18(com.simbuild.bridgereceiver.Server,int):179 -> run
+    214:223:void com.simbuild.bridgereceiver.InputInjector.type(java.lang.String):341:341 -> run
+    214:223:void com.simbuild.bridgereceiver.Server.handle$lambda$18(com.simbuild.bridgereceiver.Server,int):179 -> run
+com.simbuild.bridgereceiver.Server$$ExternalSyntheticLambda11 -> a.r:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.simbuild.bridgereceiver.Server com.simbuild.bridgereceiver.Server$$InternalSyntheticLambda$4$47dd3fb8ba12b7efca0f24a22eed32221b5b6afafa509058fe8cfba644e4d315$6.f$0 -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/u;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    java.lang.String com.simbuild.bridgereceiver.Server$$InternalSyntheticLambda$4$47dd3fb8ba12b7efca0f24a22eed32221b5b6afafa509058fe8cfba644e4d315$6.f$1 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:7:void a.Server$$ExternalSyntheticLambda11.<init>(a.Server,java.lang.String):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(La/u;Ljava/lang/String;)V"}
+    0:3:void com.simbuild.bridgereceiver.Server.handle$lambda$20(com.simbuild.bridgereceiver.Server,java.lang.String):188:188 -> run
+      # {"id":"com.android.tools.r8.residualsignature","signature":"()V"}
+    4:5:void com.simbuild.bridgereceiver.InputInjector.clipboard(java.lang.String):0:0 -> run
+    4:5:void com.simbuild.bridgereceiver.Server.handle$lambda$20(com.simbuild.bridgereceiver.Server,java.lang.String):188 -> run
+    6:15:void com.simbuild.bridgereceiver.InputInjector.clipboard(java.lang.String):201:201 -> run
+    6:15:void com.simbuild.bridgereceiver.Server.handle$lambda$20(com.simbuild.bridgereceiver.Server,java.lang.String):188 -> run
+    16:24:void com.simbuild.bridgereceiver.InputInjector.clipboard(java.lang.String):202:202 -> run
+    16:24:void com.simbuild.bridgereceiver.Server.handle$lambda$20(com.simbuild.bridgereceiver.Server,java.lang.String):188 -> run
+    25:35:void com.simbuild.bridgereceiver.InputInjector.clipboard(java.lang.String):203:203 -> run
+    25:35:void com.simbuild.bridgereceiver.Server.handle$lambda$20(com.simbuild.bridgereceiver.Server,java.lang.String):188 -> run
+com.simbuild.bridgereceiver.Server$$ExternalSyntheticLambda2 -> a.s:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    java.net.Socket com.simbuild.bridgereceiver.Server$$InternalSyntheticLambda$2$3cb6af31cfe02351be1a0e402cdd8c253221763bbac5a5fce9011a9367a13703$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.simbuild.bridgereceiver.Server com.simbuild.bridgereceiver.Server$$InternalSyntheticLambda$2$3cb6af31cfe02351be1a0e402cdd8c253221763bbac5a5fce9011a9367a13703$0.f$1 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/u;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:7:void a.Server$$ExternalSyntheticLambda2.<init>(java.net.Socket,a.Server):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/net/Socket;La/u;)V"}
+    8:14:kotlin.Unit com.simbuild.bridgereceiver.Server.listen$lambda$4$lambda$3(java.net.Socket,com.simbuild.bridgereceiver.Server):76:76 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"()V"}
+    15:17:kotlin.Unit com.simbuild.bridgereceiver.Server.listen$lambda$4$lambda$3(java.net.Socket,com.simbuild.bridgereceiver.Server):80:80 -> b
+    18:24:kotlin.Unit com.simbuild.bridgereceiver.Server.listen$lambda$4$lambda$3(java.net.Socket,com.simbuild.bridgereceiver.Server):81:81 -> b
+    25:30:kotlin.Unit com.simbuild.bridgereceiver.Server.listen$lambda$4$lambda$3(java.net.Socket,com.simbuild.bridgereceiver.Server):76:76 -> b
+    31:33:kotlin.Unit com.simbuild.bridgereceiver.Server.listen$lambda$4$lambda$3(java.net.Socket,com.simbuild.bridgereceiver.Server):80:80 -> b
+    34:38:kotlin.Unit com.simbuild.bridgereceiver.Server.listen$lambda$4$lambda$3(java.net.Socket,com.simbuild.bridgereceiver.Server):81:81 -> b
+com.simbuild.bridgereceiver.Server$$ExternalSyntheticLambda5 -> a.t:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int a.Server$$ExternalSyntheticLambda5.$r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.simbuild.bridgereceiver.Server com.simbuild.bridgereceiver.Server$$InternalSyntheticLambda$4$47dd3fb8ba12b7efca0f24a22eed32221b5b6afafa509058fe8cfba644e4d315$0.f$0 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"La/u;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    int com.simbuild.bridgereceiver.Server$$InternalSyntheticLambda$4$47dd3fb8ba12b7efca0f24a22eed32221b5b6afafa509058fe8cfba644e4d315$0.f$1 -> c
+      # {"id":"com.android.tools.r8.synthesized"}
+    int com.simbuild.bridgereceiver.Server$$InternalSyntheticLambda$4$47dd3fb8ba12b7efca0f24a22eed32221b5b6afafa509058fe8cfba644e4d315$0.f$2 -> d
+      # {"id":"com.android.tools.r8.synthesized"}
+    0:11:void a.Server$$ExternalSyntheticLambda5.<init>(a.Server,int,int,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(La/u;III)V"}
+    15:35:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178:178 -> run
+      # {"id":"com.android.tools.r8.residualsignature","signature":"()V"}
+    36:45:void com.simbuild.bridgereceiver.InputInjector.key(int,int):211:211 -> run
+    36:45:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    46:51:void com.simbuild.bridgereceiver.InputInjector.key(int,int):212:212 -> run
+    46:51:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    52:61:void com.simbuild.bridgereceiver.InputInjector.volume(int):256:256 -> run
+    52:61:void com.simbuild.bridgereceiver.InputInjector.key(int,int):212 -> run
+    52:61:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    62:70:void com.simbuild.bridgereceiver.InputInjector.volume(int):256:256 -> run
+    62:70:void com.simbuild.bridgereceiver.InputInjector.key(int,int):213 -> run
+    62:70:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    71:81:void com.simbuild.bridgereceiver.InputInjector.volume(int):256:256 -> run
+    71:81:void com.simbuild.bridgereceiver.InputInjector.key(int,int):214 -> run
+    71:81:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    82:92:void com.simbuild.bridgereceiver.InputInjector.key(int,int):215:215 -> run
+    82:92:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    93:103:void com.simbuild.bridgereceiver.InputInjector.key(int,int):216:216 -> run
+    93:103:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    104:112:void com.simbuild.bridgereceiver.InputInjector.key(int,int):217:217 -> run
+    104:112:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    113:121:void com.simbuild.bridgereceiver.InputInjector.key(int,int):218:218 -> run
+    113:121:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    122:134:void com.simbuild.bridgereceiver.InputInjector.key(int,int):219:219 -> run
+    122:134:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    135:148:void com.simbuild.bridgereceiver.InputInjector.key(int,int):220:220 -> run
+    135:148:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    149:154:void com.simbuild.bridgereceiver.InputInjector.key(int,int):221:221 -> run
+    149:154:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    155:180:void com.simbuild.bridgereceiver.InputInjector.key(int,int):222:222 -> run
+    155:180:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    181:190:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):313:313 -> run
+    181:190:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    181:190:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    191:199:kotlin.Pair kotlin.TuplesKt.to(java.lang.Object,java.lang.Object):43:43 -> run
+    191:199:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):313 -> run
+    191:199:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    191:199:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    200:210:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):312:312 -> run
+    200:210:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    200:210:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    211:219:kotlin.Pair kotlin.TuplesKt.to(java.lang.Object,java.lang.Object):43:43 -> run
+    211:219:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):312 -> run
+    211:219:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    211:219:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    220:229:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):311:311 -> run
+    220:229:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    220:229:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    230:238:kotlin.Pair kotlin.TuplesKt.to(java.lang.Object,java.lang.Object):43:43 -> run
+    230:238:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):311 -> run
+    230:238:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    230:238:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    239:246:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):310:310 -> run
+    239:246:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    239:246:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    247:251:kotlin.Pair kotlin.TuplesKt.to(java.lang.Object,java.lang.Object):43:43 -> run
+    247:251:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):310 -> run
+    247:251:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    247:251:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    252:263:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):309:309 -> run
+    252:263:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    252:263:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    264:269:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):316:316 -> run
+    264:269:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    264:269:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    270:274:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):318:318 -> run
+    270:274:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    270:274:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    275:284:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):321:321 -> run
+    275:284:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    275:284:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    285:289:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):323:323 -> run
+    285:289:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    285:289:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    290:294:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):325:325 -> run
+    290:294:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    290:294:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    295:299:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):326:326 -> run
+    295:299:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    295:299:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    300:316:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):327:327 -> run
+    300:316:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    300:316:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    317:323:void com.simbuild.bridgereceiver.InputInjector.shortcut(int):325:325 -> run
+    317:323:void com.simbuild.bridgereceiver.InputInjector.key(int,int):224 -> run
+    317:323:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    324:329:void com.simbuild.bridgereceiver.InputInjector.erase(boolean):346:346 -> run
+    324:329:void com.simbuild.bridgereceiver.InputInjector.key(int,int):225 -> run
+    324:329:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    330:334:void com.simbuild.bridgereceiver.InputInjector.erase(boolean):347:347 -> run
+    330:334:void com.simbuild.bridgereceiver.InputInjector.key(int,int):225 -> run
+    330:334:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    335:348:void com.simbuild.bridgereceiver.InputInjector.erase(boolean):350:350 -> run
+    335:348:void com.simbuild.bridgereceiver.InputInjector.key(int,int):225 -> run
+    335:348:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    349:356:void com.simbuild.bridgereceiver.InputInjector.erase(boolean):346:346 -> run
+    349:356:void com.simbuild.bridgereceiver.InputInjector.key(int,int):226 -> run
+    349:356:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    357:361:void com.simbuild.bridgereceiver.InputInjector.erase(boolean):347:347 -> run
+    357:361:void com.simbuild.bridgereceiver.InputInjector.key(int,int):226 -> run
+    357:361:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    362:375:void com.simbuild.bridgereceiver.InputInjector.erase(boolean):350:350 -> run
+    362:375:void com.simbuild.bridgereceiver.InputInjector.key(int,int):226 -> run
+    362:375:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    376:383:void com.simbuild.bridgereceiver.InputInjector.enter():295:295 -> run
+    376:383:void com.simbuild.bridgereceiver.InputInjector.key(int,int):227 -> run
+    376:383:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    384:388:void com.simbuild.bridgereceiver.InputInjector.enter():296:296 -> run
+    384:388:void com.simbuild.bridgereceiver.InputInjector.key(int,int):227 -> run
+    384:388:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    389:394:void com.simbuild.bridgereceiver.InputInjector.enter():299:299 -> run
+    389:394:void com.simbuild.bridgereceiver.InputInjector.key(int,int):227 -> run
+    389:394:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    395:400:void com.simbuild.bridgereceiver.InputInjector.enter():300:300 -> run
+    395:400:void com.simbuild.bridgereceiver.InputInjector.key(int,int):227 -> run
+    395:400:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    401:413:void com.simbuild.bridgereceiver.InputInjector.enter():301:301 -> run
+    401:413:void com.simbuild.bridgereceiver.InputInjector.key(int,int):227 -> run
+    401:413:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    414:419:void com.simbuild.bridgereceiver.InputInjector.enter():302:302 -> run
+    414:419:void com.simbuild.bridgereceiver.InputInjector.key(int,int):227 -> run
+    414:419:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    420:428:void com.simbuild.bridgereceiver.InputInjector.enter():303:303 -> run
+    420:428:void com.simbuild.bridgereceiver.InputInjector.key(int,int):227 -> run
+    420:428:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    429:439:void com.simbuild.bridgereceiver.InputInjector.key(int,int):228:228 -> run
+    429:439:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    440:450:void com.simbuild.bridgereceiver.InputInjector.key(int,int):229:229 -> run
+    440:450:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    451:461:void com.simbuild.bridgereceiver.InputInjector.key(int,int):230:230 -> run
+    451:461:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    462:470:void com.simbuild.bridgereceiver.InputInjector.key(int,int):231:231 -> run
+    462:470:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    471:481:void com.simbuild.bridgereceiver.InputInjector.key(int,int):232:232 -> run
+    471:481:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    482:492:void com.simbuild.bridgereceiver.InputInjector.key(int,int):233:233 -> run
+    482:492:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    493:506:void com.simbuild.bridgereceiver.InputInjector.key(int,int):234:234 -> run
+    493:506:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    507:528:java.lang.String com.simbuild.bridgereceiver.InputInjector.character(int,boolean):243:243 -> run
+    507:528:void com.simbuild.bridgereceiver.InputInjector.key(int,int):235 -> run
+    507:528:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    529:536:java.lang.String com.simbuild.bridgereceiver.InputInjector.character(int,boolean):244:244 -> run
+    529:536:void com.simbuild.bridgereceiver.InputInjector.key(int,int):235 -> run
+    529:536:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    537:543:java.lang.String com.simbuild.bridgereceiver.InputInjector.character(int,boolean):246:246 -> run
+    537:543:void com.simbuild.bridgereceiver.InputInjector.key(int,int):235 -> run
+    537:543:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    544:557:int kotlin.collections.ArraysKt___ArraysKt.indexOf(int[],int):1607:1607 -> run
+    544:557:java.lang.String com.simbuild.bridgereceiver.InputInjector.character(int,boolean):247 -> run
+    544:557:void com.simbuild.bridgereceiver.InputInjector.key(int,int):235 -> run
+    544:557:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    558:567:java.lang.String com.simbuild.bridgereceiver.InputInjector.character(int,boolean):249:249 -> run
+    558:567:void com.simbuild.bridgereceiver.InputInjector.key(int,int):235 -> run
+    558:567:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    568:573:java.lang.String com.simbuild.bridgereceiver.InputInjector.character(int,boolean):252:252 -> run
+    568:573:void com.simbuild.bridgereceiver.InputInjector.key(int,int):235 -> run
+    568:573:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    574:579:void com.simbuild.bridgereceiver.InputInjector.type(java.lang.String):336:336 -> run
+    574:579:void com.simbuild.bridgereceiver.InputInjector.key(int,int):235 -> run
+    574:579:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    580:583:void com.simbuild.bridgereceiver.InputInjector.type(java.lang.String):338:338 -> run
+    580:583:void com.simbuild.bridgereceiver.InputInjector.key(int,int):235 -> run
+    580:583:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    584:592:void com.simbuild.bridgereceiver.InputInjector.type(java.lang.String):341:341 -> run
+    584:592:void com.simbuild.bridgereceiver.InputInjector.key(int,int):235 -> run
+    584:592:void com.simbuild.bridgereceiver.Server.handle$lambda$17(com.simbuild.bridgereceiver.Server,int,int):178 -> run
+    593:594:void com.simbuild.bridgereceiver.Server.handle$lambda$13(com.simbuild.bridgereceiver.Server,int,int):174:174 -> run
+    595:596:void com.simbuild.bridgereceiver.InputInjector.move(int,int):105:105 -> run
+    595:596:void com.simbuild.bridgereceiver.Server.handle$lambda$13(com.simbuild.bridgereceiver.Server,int,int):174 -> run
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    597:612:void com.simbuild.bridgereceiver.InputInjector.move(int,int):106:106 -> run
+    597:612:void com.simbuild.bridgereceiver.Server.handle$lambda$13(com.simbuild.bridgereceiver.Server,int,int):174 -> run
+    613:627:void com.simbuild.bridgereceiver.InputInjector.move(int,int):107:107 -> run
+    613:627:void com.simbuild.bridgereceiver.Server.handle$lambda$13(com.simbuild.bridgereceiver.Server,int,int):174 -> run
+    628:629:void com.simbuild.bridgereceiver.InputInjector.move(int,int):108:108 -> run
+    628:629:void com.simbuild.bridgereceiver.Server.handle$lambda$13(com.simbuild.bridgereceiver.Server,int,int):174 -> run
+    630:632:void com.simbuild.bridgereceiver.InputInjector.move(int,int):109:109 -> run
+    630:632:void com.simbuild.bridgereceiver.Server.handle$lambda$13(com.simbuild.bridgereceiver.Server,int,int):174 -> run
+    633:641:void com.simbuild.bridgereceiver.InputInjector.move(int,int):110:110 -> run
+    633:641:void com.simbuild.bridgereceiver.Server.handle$lambda$13(com.simbuild.bridgereceiver.Server,int,int):174 -> run
+    642:659:void com.simbuild.bridgereceiver.InputInjector.move(int,int):111:111 -> run
+    642:659:void com.simbuild.bridgereceiver.Server.handle$lambda$13(com.simbuild.bridgereceiver.Server,int,int):174 -> run
+    660:671:void com.simbuild.bridgereceiver.InputInjector.move(int,int):112:112 -> run
+    660:671:void com.simbuild.bridgereceiver.Server.handle$lambda$13(com.simbuild.bridgereceiver.Server,int,int):174 -> run
+com.simbuild.mousebridge.PairStore -> b.a:
+# {"id":"sourceFile","fileName":"PairStore.kt"}
+    android.content.SharedPreferences prefs -> a
+    0:2:void <init>(android.content.Context):8:8 -> <init>
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/simbuild/bridgereceiver/ReceiverService;)V"}
+    3:12:void <init>(android.content.Context):9:9 -> <init>
+com.simbuild.mousebridge.PhonePairing -> b.b:
+# {"id":"sourceFile","fileName":"Secure.kt"}
+    java.security.KeyPair pair -> a
+    byte[] public -> b
+    2:4:void <init>():119:119 -> <init>
+    5:10:void <init>():120:120 -> <init>
+    11:20:void <init>():121:121 -> <init>
+    21:26:void <init>():122:122 -> <init>
+    27:39:void <init>():124:124 -> <init>
+    40:54:void <init>():125:125 -> <init>
+    55:58:byte[] fixed(java.math.BigInteger):145:145 -> <init>
+    55:58:void <init>():125 -> <init>
+    59:60:byte[] fixed(java.math.BigInteger):146:146 -> <init>
+    59:60:void <init>():125 -> <init>
+    61:67:byte[] fixed(java.math.BigInteger):147:147 -> <init>
+    61:67:void <init>():125 -> <init>
+    68:69:byte[] fixed(java.math.BigInteger):148:148 -> <init>
+    68:69:void <init>():125 -> <init>
+    70:71:byte[] kotlin.collections.ArraysKt___ArraysJvmKt.copyInto$default(byte[],byte[],int,int,int,int,java.lang.Object):954:954 -> <init>
+    70:71:byte[] fixed(java.math.BigInteger):148 -> <init>
+    70:71:void <init>():125 -> <init>
+    72:74:byte[] kotlin.collections.ArraysKt___ArraysJvmKt.copyInto(byte[],byte[],int,int,int):955:955 -> <init>
+    72:74:byte[] kotlin.collections.ArraysKt___ArraysJvmKt.copyInto$default(byte[],byte[],int,int,int,int,java.lang.Object):954 -> <init>
+    72:74:byte[] fixed(java.math.BigInteger):148 -> <init>
+    72:74:void <init>():125 -> <init>
+    75:87:void <init>():125:125 -> <init>
+    88:91:byte[] fixed(java.math.BigInteger):145:145 -> <init>
+    88:91:void <init>():125 -> <init>
+    92:93:byte[] fixed(java.math.BigInteger):146:146 -> <init>
+    92:93:void <init>():125 -> <init>
+    94:99:byte[] fixed(java.math.BigInteger):147:147 -> <init>
+    94:99:void <init>():125 -> <init>
+    100:101:byte[] fixed(java.math.BigInteger):148:148 -> <init>
+    100:101:void <init>():125 -> <init>
+    102:103:byte[] kotlin.collections.ArraysKt___ArraysJvmKt.copyInto$default(byte[],byte[],int,int,int,int,java.lang.Object):954:954 -> <init>
+    102:103:byte[] fixed(java.math.BigInteger):148 -> <init>
+    102:103:void <init>():125 -> <init>
+    104:106:byte[] kotlin.collections.ArraysKt___ArraysJvmKt.copyInto(byte[],byte[],int,int,int):955:955 -> <init>
+    104:106:byte[] kotlin.collections.ArraysKt___ArraysJvmKt.copyInto$default(byte[],byte[],int,int,int,int,java.lang.Object):954 -> <init>
+    104:106:byte[] fixed(java.math.BigInteger):148 -> <init>
+    104:106:void <init>():125 -> <init>
+    107:110:void <init>():125:125 -> <init>
+    111:113:void <init>():124:124 -> <init>
+    114:124:void kotlin.jvm.internal.Intrinsics.throwJavaNpe(java.lang.String):50:50 -> <init>
+    114:124:void kotlin.jvm.internal.Intrinsics.checkNotNull(java.lang.Object,java.lang.String):31 -> <init>
+    114:124:void <init>():124 -> <init>
+    0:27:byte[] secret(byte[],byte[]):129:129 -> a
+    28:41:byte[] secret(byte[],byte[]):130:130 -> a
+    42:56:byte[] secret(byte[],byte[]):131:131 -> a
+    57:62:byte[] secret(byte[],byte[]):132:132 -> a
+    63:69:byte[] secret(byte[],byte[]):133:133 -> a
+    70:72:byte[] secret(byte[],byte[]):134:134 -> a
+    73:76:byte[] secret(byte[],byte[]):135:135 -> a
+    77:82:byte[] secret(byte[],byte[]):137:137 -> a
+    83:98:byte[] secret(byte[],byte[]):138:138 -> a
+    99:101:byte[] secret(byte[],byte[]):139:139 -> a
+    102:105:byte[] secret(byte[],byte[]):140:140 -> a
+    106:111:byte[] secret(byte[],byte[]):137:137 -> a
+    112:122:void kotlin.jvm.internal.Intrinsics.throwJavaNpe(java.lang.String):50:50 -> a
+    112:122:void kotlin.jvm.internal.Intrinsics.checkNotNull(java.lang.Object,java.lang.String):31 -> a
+    112:122:byte[] secret(byte[],byte[]):130 -> a
+com.simbuild.mousebridge.SecureChannel -> b.e:
+# {"id":"sourceFile","fileName":"Secure.kt"}
+    javax.crypto.spec.SecretKeySpec sealKey -> a
+    javax.crypto.spec.SecretKeySpec openKey -> b
+    java.io.InputStream input -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lb/c;"}
+    java.io.OutputStream output -> d
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lb/d;"}
+    0:2:void <init>(java.io.InputStream,java.io.OutputStream,byte[],byte[],byte[],boolean):25:25 -> <init>
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/io/DataInputStream;Ljava/io/OutputStream;[B[B[B)V"}
+    3:10:void <init>(java.io.InputStream,java.io.OutputStream,byte[],byte[],byte[],boolean):33:33 -> <init>
+    11:18:void <init>(java.io.InputStream,java.io.OutputStream,byte[],byte[],byte[],boolean):34:34 -> <init>
+    19:25:void <init>(java.io.InputStream,java.io.OutputStream,byte[],byte[],byte[],boolean):36:36 -> <init>
+    26:33:void <init>(java.io.InputStream,java.io.OutputStream,byte[],byte[],byte[],boolean):74:74 -> <init>
+    0:5:javax.crypto.spec.SecretKeySpec derive(byte[],java.lang.String,byte[],byte[]):99:99 -> a
+    6:13:javax.crypto.spec.SecretKeySpec derive(byte[],java.lang.String,byte[],byte[]):100:100 -> a
+    14:27:javax.crypto.spec.SecretKeySpec derive(byte[],java.lang.String,byte[],byte[]):101:101 -> a
+    28:30:javax.crypto.spec.SecretKeySpec derive(byte[],java.lang.String,byte[],byte[]):102:102 -> a
+    31:33:javax.crypto.spec.SecretKeySpec derive(byte[],java.lang.String,byte[],byte[]):103:103 -> a
+    34:45:javax.crypto.spec.SecretKeySpec derive(byte[],java.lang.String,byte[],byte[]):104:104 -> a
+com.simbuild.mousebridge.SecureChannel$input$1 -> b.c:
+# {"id":"sourceFile","fileName":"Secure.kt"}
+    java.io.DataInputStream data -> a
+    javax.crypto.Cipher cipher -> b
+    long counter -> c
+    byte[] plain -> d
+    int used -> e
+    com.simbuild.mousebridge.SecureChannel this$0 -> f
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lb/e;"}
+    2:4:void <init>(java.io.InputStream,com.simbuild.mousebridge.SecureChannel):36:36 -> <init>
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/io/DataInputStream;Lb/e;)V"}
+    5:11:void <init>(java.io.InputStream,com.simbuild.mousebridge.SecureChannel):37:37 -> <init>
+    12:20:void <init>(java.io.InputStream,com.simbuild.mousebridge.SecureChannel):38:38 -> <init>
+    21:25:void <init>(java.io.InputStream,com.simbuild.mousebridge.SecureChannel):40:40 -> <init>
+    0:6:boolean fill():45:45 -> a
+    7:21:boolean fill():48:48 -> a
+    22:23:boolean fill():50:50 -> a
+    24:26:boolean fill():51:51 -> a
+    27:30:javax.crypto.spec.SecretKeySpec com.simbuild.mousebridge.SecureChannel.access$getOpenKey$p(com.simbuild.mousebridge.SecureChannel):25:25 -> a
+    27:30:boolean fill():55 -> a
+    31:37:boolean fill():55:55 -> a
+    38:63:javax.crypto.spec.GCMParameterSpec com.simbuild.mousebridge.SecureChannel.nonce(long):96:96 -> a
+    38:63:javax.crypto.spec.GCMParameterSpec com.simbuild.mousebridge.SecureChannel.access$nonce(com.simbuild.mousebridge.SecureChannel,long):25 -> a
+    38:63:boolean fill():55 -> a
+    64:68:boolean fill():55:55 -> a
+    69:74:boolean fill():56:56 -> a
+    75:77:boolean fill():57:57 -> a
+    78:88:boolean fill():49:49 -> a
+    1:1:int read():62:62 -> read
+    2:4:int read(byte[],int,int):66:68 -> read
+    5:5:byte[] kotlin.collections.ArraysKt___ArraysJvmKt.copyInto(byte[],byte[],int,int,int):955:955 -> read
+    5:5:int read(byte[],int,int):68 -> read
+    6:6:int read(byte[],int,int):69:69 -> read
+com.simbuild.mousebridge.SecureChannel$output$1 -> b.d:
+# {"id":"sourceFile","fileName":"Secure.kt"}
+    javax.crypto.Cipher cipher -> a
+    long counter -> b
+    com.simbuild.mousebridge.SecureChannel this$0 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lb/e;"}
+    java.io.OutputStream $rawOutput -> d
+    4:6:void <init>(com.simbuild.mousebridge.SecureChannel,java.io.OutputStream):74:74 -> <init>
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lb/e;Ljava/io/OutputStream;)V"}
+    7:15:void <init>(com.simbuild.mousebridge.SecureChannel,java.io.OutputStream):75:75 -> <init>
+    0:5:void flush():92:92 -> flush
+    1:1:void write(int):78:78 -> write
+    2:2:void write(byte[],int,int):83:83 -> write
+    3:3:javax.crypto.spec.SecretKeySpec com.simbuild.mousebridge.SecureChannel.access$getSealKey$p(com.simbuild.mousebridge.SecureChannel):25:25 -> write
+    3:3:void write(byte[],int,int):84 -> write
+    4:4:void write(byte[],int,int):84:84 -> write
+    5:5:javax.crypto.spec.GCMParameterSpec com.simbuild.mousebridge.SecureChannel.nonce(long):96:96 -> write
+    5:5:javax.crypto.spec.GCMParameterSpec com.simbuild.mousebridge.SecureChannel.access$nonce(com.simbuild.mousebridge.SecureChannel,long):25 -> write
+    5:5:void write(byte[],int,int):84 -> write
+    6:9:void write(byte[],int,int):84:87 -> write
+kotlin.ExceptionsKt__ExceptionsKt -> R8$$REMOVED$$CLASS$$1:
+# {"id":"sourceFile","fileName":"Exceptions.kt"}
+kotlin.NoWhenBranchMatchedException -> c.a:
+# {"id":"sourceFile","fileName":"NoWhenBranchMatchedException.kt"}
+kotlin.Pair -> c.b:
+# {"id":"sourceFile","fileName":"Tuples.kt"}
+    java.lang.Object first -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/lang/Integer;"}
+    java.lang.Object second -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/lang/Integer;"}
+    0:2:void <init>(java.lang.Object,java.lang.Object):26:26 -> <init>
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/Integer;Ljava/lang/Integer;)V"}
+    3:4:void <init>(java.lang.Object,java.lang.Object):27:27 -> <init>
+    5:7:void <init>(java.lang.Object,java.lang.Object):28:28 -> <init>
+    16:22:boolean kotlin.jvm.internal.Intrinsics.areEqual(java.lang.Object,java.lang.Object):169:169 -> equals
+    16:22:boolean equals(java.lang.Object):0 -> equals
+    23:26:boolean equals(java.lang.Object):0:0 -> equals
+    27:34:boolean kotlin.jvm.internal.Intrinsics.areEqual(java.lang.Object,java.lang.Object):169:169 -> equals
+    27:34:boolean equals(java.lang.Object):0 -> equals
+    0:15:int hashCode():0:0 -> hashCode
+    0:31:java.lang.String toString():34:34 -> toString
+kotlin.Result -> R8$$REMOVED$$CLASS$$2:
+# {"id":"sourceFile","fileName":"Result.kt"}
+kotlin.Result$Failure -> c.c:
+# {"id":"sourceFile","fileName":"Result.kt"}
+    java.lang.Throwable exception -> a
+    0:2:void <init>(java.lang.Throwable):105:105 -> <init>
+    3:5:void <init>(java.lang.Throwable):106:106 -> <init>
+    0:19:boolean equals(java.lang.Object):109:109 -> equals
+    0:6:int hashCode():110:110 -> hashCode
+    0:21:java.lang.String toString():111:111 -> toString
+kotlin.ResultKt -> R8$$REMOVED$$CLASS$$3:
+# {"id":"sourceFile","fileName":"Result.kt"}
+kotlin.TuplesKt -> R8$$REMOVED$$CLASS$$4:
+# {"id":"sourceFile","fileName":"Tuples.kt"}
+kotlin.Unit -> c.d:
+# {"id":"sourceFile","fileName":"Unit.kt"}
+    kotlin.Unit INSTANCE -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lc/d;"}
+    2:4:void <init>():22:22 -> <clinit>
+    2:4:void <clinit>():0 -> <clinit>
+    5:7:void <clinit>():0:0 -> <clinit>
+    0:2:java.lang.String toString():23:23 -> toString
+kotlin.collections.ArraysKt___ArraysJvmKt -> d.a:
+# {"id":"sourceFile","fileName":"_ArraysJvm.kt"}
+    0:2:byte[] copyOfRange(byte[],int,int):1528:1528 -> l
+    3:12:byte[] copyOfRange(byte[],int,int):1529:1529 -> l
+    13:45:void kotlin.collections.ArraysKt__ArraysJVMKt.copyOfRangeToIndexCheck(int,int):49:49 -> l
+    13:45:byte[] copyOfRange(byte[],int,int):1528 -> l
+    5:6:byte[] plus(byte[],byte[]):1909:1910 -> m
+    7:8:byte[] plus(byte[],byte[]):1910:1910 -> m
+    9:13:byte[] plus(byte[],byte[]):1911:1911 -> m
+    14:16:byte[] plus(byte[],byte[]):1912:1912 -> m
+    17:20:byte[] plus(byte[],byte[]):1913:1913 -> m
+kotlin.collections.ArraysKt___ArraysKt -> R8$$REMOVED$$CLASS$$5:
+# {"id":"sourceFile","fileName":"_Arrays.kt"}
+kotlin.collections.CollectionsKt -> d.b:
+    4:32:java.lang.String kotlin.collections.CollectionsKt___CollectionsKt.joinToString$default(java.lang.Iterable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object):3509:3509 -> l
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/util/Collection;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Li/b;I)Ljava/lang/String;"}
+    33:37:java.lang.String kotlin.collections.CollectionsKt___CollectionsKt.joinToString(java.lang.Iterable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1):3510:3510 -> l
+    33:37:java.lang.String kotlin.collections.CollectionsKt___CollectionsKt.joinToString$default(java.lang.Iterable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object):3509 -> l
+    38:40:java.lang.Appendable kotlin.collections.CollectionsKt___CollectionsKt.joinTo(java.lang.Iterable,java.lang.Appendable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1):3488:3488 -> l
+    38:40:java.lang.String kotlin.collections.CollectionsKt___CollectionsKt.joinToString(java.lang.Iterable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1):3510 -> l
+    38:40:java.lang.String kotlin.collections.CollectionsKt___CollectionsKt.joinToString$default(java.lang.Iterable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object):3509 -> l
+    41:59:java.lang.Appendable kotlin.collections.CollectionsKt___CollectionsKt.joinTo(java.lang.Iterable,java.lang.Appendable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1):3490:3490 -> l
+    41:59:java.lang.String kotlin.collections.CollectionsKt___CollectionsKt.joinToString(java.lang.Iterable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1):3510 -> l
+    41:59:java.lang.String kotlin.collections.CollectionsKt___CollectionsKt.joinToString$default(java.lang.Iterable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object):3509 -> l
+    60:62:java.lang.Appendable kotlin.collections.CollectionsKt___CollectionsKt.joinTo(java.lang.Iterable,java.lang.Appendable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1):3491:3491 -> l
+    60:62:java.lang.String kotlin.collections.CollectionsKt___CollectionsKt.joinToString(java.lang.Iterable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1):3510 -> l
+    60:62:java.lang.String kotlin.collections.CollectionsKt___CollectionsKt.joinToString$default(java.lang.Iterable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object):3509 -> l
+    63:72:void kotlin.text.StringsKt__AppendableKt.appendElement(java.lang.Appendable,java.lang.Object,kotlin.jvm.functions.Function1):84:84 -> l
+    63:72:java.lang.Appendable kotlin.collections.CollectionsKt___CollectionsKt.joinTo(java.lang.Iterable,java.lang.Appendable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1):3493 -> l
+    63:72:java.lang.String kotlin.collections.CollectionsKt___CollectionsKt.joinToString(java.lang.Iterable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1):3510 -> l
+    63:72:java.lang.String kotlin.collections.CollectionsKt___CollectionsKt.joinToString$default(java.lang.Iterable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object):3509 -> l
+    73:75:java.lang.Appendable kotlin.collections.CollectionsKt___CollectionsKt.joinTo(java.lang.Iterable,java.lang.Appendable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1):3497:3497 -> l
+    73:75:java.lang.String kotlin.collections.CollectionsKt___CollectionsKt.joinToString(java.lang.Iterable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1):3510 -> l
+    73:75:java.lang.String kotlin.collections.CollectionsKt___CollectionsKt.joinToString$default(java.lang.Iterable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object):3509 -> l
+    76:85:java.lang.String kotlin.collections.CollectionsKt___CollectionsKt.joinToString(java.lang.Iterable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1):3510:3510 -> l
+    76:85:java.lang.String kotlin.collections.CollectionsKt___CollectionsKt.joinToString$default(java.lang.Iterable,java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object):3509 -> l
+kotlin.collections.CollectionsKt__CollectionsKt -> d.c:
+# {"id":"sourceFile","fileName":"Collections.kt"}
+kotlin.collections.CollectionsKt__IterablesKt -> d.d:
+# {"id":"sourceFile","fileName":"Iterables.kt"}
+kotlin.collections.CollectionsKt__IteratorsJVMKt -> d.e:
+# {"id":"sourceFile","fileName":"IteratorsJVM.kt"}
+kotlin.collections.CollectionsKt__IteratorsKt -> d.f:
+# {"id":"sourceFile","fileName":"Iterators.kt"}
+kotlin.collections.CollectionsKt__MutableCollectionsJVMKt -> d.g:
+# {"id":"sourceFile","fileName":"MutableCollectionsJVM.kt"}
+kotlin.collections.CollectionsKt__MutableCollectionsKt -> d.h:
+# {"id":"sourceFile","fileName":"MutableCollections.kt"}
+kotlin.collections.CollectionsKt___CollectionsKt -> R8$$REMOVED$$CLASS$$6:
+# {"id":"sourceFile","fileName":"_Collections.kt"}
+kotlin.concurrent.ThreadsKt$thread$thread$1 -> e.a:
+# {"id":"sourceFile","fileName":"Thread.kt"}
+    kotlin.jvm.functions.Function0 $block -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Li/a;"}
+    2:5:void <init>(kotlin.jvm.functions.Function0):28:28 -> <init>
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Li/a;)V"}
+    0:5:void run():30:30 -> run
+kotlin.internal.PlatformImplementations -> R8$$REMOVED$$CLASS$$7:
+# {"id":"sourceFile","fileName":"PlatformImplementations.kt"}
+kotlin.internal.PlatformImplementations$ReflectThrowable -> f.a:
+# {"id":"sourceFile","fileName":"PlatformImplementations.kt"}
+    java.lang.reflect.Method addSuppressed -> a
+    0:5:void <clinit>():23:23 -> <clinit>
+    6:16:void <clinit>():24:24 -> <clinit>
+    17:37:void <clinit>():25:25 -> <clinit>
+    38:43:java.lang.Object kotlin.collections.ArraysKt___ArraysKt.singleOrNull(java.lang.Object[]):3107:3107 -> <clinit>
+    38:43:void <clinit>():25 -> <clinit>
+    44:54:void <clinit>():25:25 -> <clinit>
+    55:56:void <clinit>():24:24 -> <clinit>
+    57:78:void <clinit>():27:27 -> <clinit>
+kotlin.internal.jdk7.JDK7PlatformImplementations -> R8$$REMOVED$$CLASS$$8:
+# {"id":"sourceFile","fileName":"JDK7PlatformImplementations.kt"}
+kotlin.internal.jdk7.JDK7PlatformImplementations$ReflectSdkVersion -> g.a:
+# {"id":"sourceFile","fileName":"JDK7PlatformImplementations.kt"}
+    java.lang.Integer sdkVersion -> a
+    1:26:void <clinit>():16:16 -> <clinit>
+    27:36:void <clinit>():19:19 -> <clinit>
+kotlin.jvm.functions.Function0 -> i.a:
+# {"id":"sourceFile","fileName":"Functions.kt"}
+    java.lang.Object invoke() -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"()V"}
+kotlin.jvm.functions.Function1 -> i.b:
+# {"id":"sourceFile","fileName":"Functions.kt"}
+    java.lang.Object invoke(java.lang.Object) -> c
+kotlin.jvm.functions.Function3 -> i.c:
+# {"id":"sourceFile","fileName":"Functions.kt"}
+    java.lang.Object invoke(java.lang.Object,java.lang.Object,java.lang.Object) -> a
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/StringBuilder;Ljava/lang/Integer;Ljava/lang/Integer;)Ljava/lang/Integer;"}
+kotlin.jvm.internal.Intrinsics -> j.a:
+# {"id":"sourceFile","fileName":"Intrinsics.java"}
+    8:12:boolean areEqual(java.lang.Object,java.lang.Object):169:169 -> a
+    3:11:void throwJavaNpe():45:45 -> b
+    3:11:void checkNotNull(java.lang.Object):25 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/io/Serializable;)V"}
+    3:17:void checkNotNullExpressionValue(java.lang.Object,java.lang.String):93:93 -> c
+    2:3:void throwParameterIsNullNPE(java.lang.String):140:140 -> d
+    2:3:void checkNotNullParameter(java.lang.Object,java.lang.String):131 -> d
+    4:11:java.lang.String createParameterIsNullExceptionMessage(java.lang.String):144:144 -> d
+    4:11:void throwParameterIsNullNPE(java.lang.String):140 -> d
+    4:11:void checkNotNullParameter(java.lang.Object,java.lang.String):131 -> d
+    12:18:java.lang.String createParameterIsNullExceptionMessage(java.lang.String):146:146 -> d
+    12:18:void throwParameterIsNullNPE(java.lang.String):140 -> d
+    12:18:void checkNotNullParameter(java.lang.Object,java.lang.String):131 -> d
+    19:33:java.lang.String createParameterIsNullExceptionMessage(java.lang.String):149:149 -> d
+    19:33:void throwParameterIsNullNPE(java.lang.String):140 -> d
+    19:33:void checkNotNullParameter(java.lang.Object,java.lang.String):131 -> d
+    34:48:java.lang.String createParameterIsNullExceptionMessage(java.lang.String):151:151 -> d
+    34:48:void throwParameterIsNullNPE(java.lang.String):140 -> d
+    34:48:void checkNotNullParameter(java.lang.Object,java.lang.String):131 -> d
+    49:50:java.lang.String createParameterIsNullExceptionMessage(java.lang.String):153:153 -> d
+    49:50:void throwParameterIsNullNPE(java.lang.String):140 -> d
+    49:50:void checkNotNullParameter(java.lang.Object,java.lang.String):131 -> d
+    51:54:java.lang.String createParameterIsNullExceptionMessage(java.lang.String):154:154 -> d
+    51:54:void throwParameterIsNullNPE(java.lang.String):140 -> d
+    51:54:void checkNotNullParameter(java.lang.Object,java.lang.String):131 -> d
+    55:58:java.lang.String createParameterIsNullExceptionMessage(java.lang.String):155:155 -> d
+    55:58:void throwParameterIsNullNPE(java.lang.String):140 -> d
+    55:58:void checkNotNullParameter(java.lang.Object,java.lang.String):131 -> d
+    59:88:java.lang.String createParameterIsNullExceptionMessage(java.lang.String):157:157 -> d
+    59:88:void throwParameterIsNullNPE(java.lang.String):140 -> d
+    59:88:void checkNotNullParameter(java.lang.Object,java.lang.String):131 -> d
+    89:96:void throwParameterIsNullNPE(java.lang.String):140:140 -> d
+    89:96:void checkNotNullParameter(java.lang.Object,java.lang.String):131 -> d
+    4:7:void kotlin.io.CloseableKt.closeFinally(java.io.Closeable,java.lang.Throwable):56:56 -> e
+    8:14:void kotlin.io.CloseableKt.closeFinally(java.io.Closeable,java.lang.Throwable):59:59 -> e
+    15:27:boolean kotlin.internal.jdk7.JDK7PlatformImplementations.sdkIsNullOrAtLeast(int):22:22 -> e
+    15:27:void kotlin.internal.jdk7.JDK7PlatformImplementations.addSuppressed(java.lang.Throwable,java.lang.Throwable):27 -> e
+    15:27:void kotlin.ExceptionsKt__ExceptionsKt.addSuppressed(java.lang.Throwable,java.lang.Throwable):71 -> e
+    15:27:void kotlin.io.CloseableKt.closeFinally(java.io.Closeable,java.lang.Throwable):61 -> e
+    28:39:void kotlin.internal.PlatformImplementations.addSuppressed(java.lang.Throwable,java.lang.Throwable):32:32 -> e
+    28:39:void kotlin.internal.jdk7.JDK7PlatformImplementations.addSuppressed(java.lang.Throwable,java.lang.Throwable):30 -> e
+    28:39:void kotlin.ExceptionsKt__ExceptionsKt.addSuppressed(java.lang.Throwable,java.lang.Throwable):71 -> e
+    28:39:void kotlin.io.CloseableKt.closeFinally(java.io.Closeable,java.lang.Throwable):61 -> e
+    40:43:void kotlin.internal.jdk7.JDK7PlatformImplementations.addSuppressed(java.lang.Throwable,java.lang.Throwable):28:28 -> e
+    40:43:void kotlin.ExceptionsKt__ExceptionsKt.addSuppressed(java.lang.Throwable,java.lang.Throwable):71 -> e
+    40:43:void kotlin.io.CloseableKt.closeFinally(java.io.Closeable,java.lang.Throwable):61 -> e
+    5:10:byte[] com.simbuild.mousebridge.SecureKt.codeProof(byte[],java.lang.String):109:109 -> f
+    11:18:byte[] com.simbuild.mousebridge.SecureKt.codeProof(byte[],java.lang.String):110:110 -> f
+    19:34:byte[] com.simbuild.mousebridge.SecureKt.codeProof(byte[],java.lang.String):111:111 -> f
+    35:45:byte[] com.simbuild.mousebridge.SecureKt.codeProof(byte[],java.lang.String):112:112 -> f
+    46:51:byte[] com.simbuild.mousebridge.SecureKt.codeProof(byte[],java.lang.String):109:109 -> f
+    15:47:float kotlin.ranges.RangesKt___RangesKt.coerceIn(float,float,float):1442:1442 -> g
+    9:41:int kotlin.ranges.RangesKt___RangesKt.coerceIn(int,int,int):1414:1414 -> h
+    0:5:java.lang.Throwable sanitizeStackTrace(java.lang.Throwable):253:253 -> i
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/RuntimeException;)V"}
+    6:9:java.lang.Throwable sanitizeStackTrace(java.lang.Throwable,java.lang.String):257:257 -> i
+    6:9:java.lang.Throwable sanitizeStackTrace(java.lang.Throwable):253 -> i
+    10:14:java.lang.Throwable sanitizeStackTrace(java.lang.Throwable,java.lang.String):258:258 -> i
+    10:14:java.lang.Throwable sanitizeStackTrace(java.lang.Throwable):253 -> i
+    15:32:java.lang.Throwable sanitizeStackTrace(java.lang.Throwable,java.lang.String):262:262 -> i
+    15:32:java.lang.Throwable sanitizeStackTrace(java.lang.Throwable):253 -> i
+    33:38:java.lang.Throwable sanitizeStackTrace(java.lang.Throwable,java.lang.String):267:267 -> i
+    33:38:java.lang.Throwable sanitizeStackTrace(java.lang.Throwable):253 -> i
+    39:42:java.lang.Throwable sanitizeStackTrace(java.lang.Throwable,java.lang.String):268:268 -> i
+    39:42:java.lang.Throwable sanitizeStackTrace(java.lang.Throwable):253 -> i
+    5:10:java.lang.Thread kotlin.concurrent.ThreadsKt.thread(boolean,boolean,java.lang.ClassLoader,java.lang.String,int,kotlin.jvm.functions.Function0):28:28 -> j
+    5:10:java.lang.Thread kotlin.concurrent.ThreadsKt.thread$default(boolean,boolean,java.lang.ClassLoader,java.lang.String,int,kotlin.jvm.functions.Function0,int,java.lang.Object):20 -> j
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/String;Li/a;I)V"}
+    11:15:java.lang.Thread kotlin.concurrent.ThreadsKt.thread(boolean,boolean,java.lang.ClassLoader,java.lang.String,int,kotlin.jvm.functions.Function0):34:34 -> j
+    11:15:java.lang.Thread kotlin.concurrent.ThreadsKt.thread$default(boolean,boolean,java.lang.ClassLoader,java.lang.String,int,kotlin.jvm.functions.Function0,int,java.lang.Object):20 -> j
+    16:18:java.lang.Thread kotlin.concurrent.ThreadsKt.thread(boolean,boolean,java.lang.ClassLoader,java.lang.String,int,kotlin.jvm.functions.Function0):38:38 -> j
+    16:18:java.lang.Thread kotlin.concurrent.ThreadsKt.thread$default(boolean,boolean,java.lang.ClassLoader,java.lang.String,int,kotlin.jvm.functions.Function0,int,java.lang.Object):20 -> j
+    19:22:java.lang.Thread kotlin.concurrent.ThreadsKt.thread(boolean,boolean,java.lang.ClassLoader,java.lang.String,int,kotlin.jvm.functions.Function0):42:42 -> j
+    19:22:java.lang.Thread kotlin.concurrent.ThreadsKt.thread$default(boolean,boolean,java.lang.ClassLoader,java.lang.String,int,kotlin.jvm.functions.Function0,int,java.lang.Object):20 -> j
+    0:18:void throwUninitializedPropertyAccessException(java.lang.String):58:58 -> k
+    19:20:void throwUninitializedProperty(java.lang.String):54:54 -> k
+    19:20:void throwUninitializedPropertyAccessException(java.lang.String):58 -> k
+    21:23:void kotlin.UninitializedPropertyAccessException.<init>(java.lang.String):11:11 -> k
+    21:23:void throwUninitializedProperty(java.lang.String):54 -> k
+    21:23:void throwUninitializedPropertyAccessException(java.lang.String):58 -> k
+    24:27:void throwUninitializedProperty(java.lang.String):54:54 -> k
+    24:27:void throwUninitializedPropertyAccessException(java.lang.String):58 -> k
+kotlin.ranges.RangesKt___RangesKt -> R8$$REMOVED$$CLASS$$9:
+# {"id":"sourceFile","fileName":"_Ranges.kt"}
+kotlin.text.CharsKt__CharJVMKt -> R8$$REMOVED$$CLASS$$10:
+# {"id":"sourceFile","fileName":"CharJVM.kt"}
+kotlin.text.Charsets -> l.a:
+# {"id":"sourceFile","fileName":"Charsets.kt"}
+    java.nio.charset.Charset UTF_8 -> a
+    java.nio.charset.Charset US_ASCII -> b
+    0:12:void <clinit>():29:29 -> <clinit>
+    13:21:void <clinit>():36:36 -> <clinit>
+    22:30:void <clinit>():42:42 -> <clinit>
+    31:39:void <clinit>():48:48 -> <clinit>
+    40:50:void <clinit>():55:55 -> <clinit>
+    51:60:void <clinit>():61:61 -> <clinit>
+kotlin.text.StringsKt -> l.b:
+    0:20:java.lang.String kotlin.text.StringsKt___StringsKt.take(java.lang.String,int):572:572 -> l
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/String;)Ljava/lang/String;"}
+kotlin.text.StringsKt__IndentKt -> l.c:
+# {"id":"sourceFile","fileName":"Indent.kt"}
+kotlin.text.StringsKt__RegexExtensionsJVMKt -> l.d:
+# {"id":"sourceFile","fileName":"RegexExtensionsJVM.kt"}
+kotlin.text.StringsKt__RegexExtensionsKt -> l.e:
+# {"id":"sourceFile","fileName":"RegexExtensions.kt"}
+kotlin.text.StringsKt__StringBuilderJVMKt -> l.f:
+# {"id":"sourceFile","fileName":"StringBuilderJVM.kt"}
+kotlin.text.StringsKt__StringBuilderKt -> l.g:
+# {"id":"sourceFile","fileName":"StringBuilder.kt"}
+kotlin.text.StringsKt__StringNumberConversionsJVMKt -> l.h:
+# {"id":"sourceFile","fileName":"StringNumberConversionsJVM.kt"}
+kotlin.text.StringsKt__StringNumberConversionsKt -> l.i:
+# {"id":"sourceFile","fileName":"StringNumberConversions.kt"}
+kotlin.text.StringsKt__StringsJVMKt -> l.j:
+# {"id":"sourceFile","fileName":"StringsJVM.kt"}
+kotlin.text.StringsKt___StringsKt -> R8$$REMOVED$$CLASS$$11:
+# {"id":"sourceFile","fileName":"_Strings.kt"}

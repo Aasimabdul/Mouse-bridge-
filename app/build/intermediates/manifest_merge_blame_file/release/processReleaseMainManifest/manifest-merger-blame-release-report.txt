@@ -1,0 +1,63 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.simbuild.mousebridge"
+4    android:versionCode="9"
+5    android:versionName="0.8.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="35" />
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:2:5-67
+11-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:2:22-64
+12    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+12-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:3:5-79
+12-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:3:22-76
+13    <uses-permission
+13-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:4:5-95
+14        android:name="android.permission.BLUETOOTH"
+14-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:4:22-65
+15        android:maxSdkVersion="30" />
+15-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:4:66-92
+16    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+16-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:5:5-76
+16-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:5:22-73
+17
+18    <application
+18-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:7:5-23:19
+19        android:allowBackup="false"
+19-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:8:9-36
+20        android:extractNativeLibs="false"
+21        android:icon="@mipmap/ic_launcher"
+21-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:9:9-43
+22        android:label="Bridge"
+22-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:10:9-31
+23        android:theme="@android:style/Theme.Material.NoActionBar"
+23-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:11:9-66
+24        android:usesCleartextTraffic="true" >
+24-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:12:9-44
+25        <activity
+25-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:13:9-22:20
+26            android:name="com.simbuild.mousebridge.MainActivity"
+26-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:14:13-41
+27            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden"
+27-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:15:13-115
+28            android:exported="true"
+28-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:17:13-36
+29            android:windowSoftInputMode="stateHidden|adjustResize" >
+29-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:16:13-67
+30            <intent-filter>
+30-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:18:13-21:29
+31                <action android:name="android.intent.action.MAIN" />
+31-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:19:17-69
+31-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:19:25-66
+32
+33                <category android:name="android.intent.category.LAUNCHER" />
+33-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:20:17-77
+33-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/app/src/main/AndroidManifest.xml:20:27-74
+34            </intent-filter>
+35        </activity>
+36    </application>
+37
+38</manifest>

@@ -1,0 +1,2 @@
+-keep class com.simbuild.bridgereceiver.ReceiverActivity { <init>(); }
+-keep class com.simbuild.bridgereceiver.ReceiverService { <init>(); }

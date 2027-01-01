@@ -1,0 +1,7 @@
+com.simbuild.mousebridge.MainActivity
+com.simbuild.mousebridge.MainActivity: MainActivity()
+com.simbuild.mousebridge.LinkMode: com.simbuild.mousebridge.LinkMode[] values()
+kotlin.collections.AbstractList: AbstractList()
+kotlin.coroutines.intrinsics.CoroutineSingletons: kotlin.coroutines.intrinsics.CoroutineSingletons[] values()
+kotlin.coroutines.intrinsics.CoroutineSingletons: kotlin.coroutines.intrinsics.CoroutineSingletons valueOf(java.lang.String)
+com.simbuild.mousebridge.LinkMode: com.simbuild.mousebridge.LinkMode valueOf(java.lang.String)
