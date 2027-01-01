@@ -11,8 +11,8 @@ android {
         applicationId = "com.simbuild.mousebridge"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.7.0"
+        versionCode = 9
+        versionName = "0.8.0"
     }
 
     val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
@@ -40,6 +40,8 @@ android {
             )
         }
     }
+
+    sourceSets["main"].java.srcDir("../shared/java")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -59,3 +59,7 @@ Every phone has a random 16-byte device id.
 5. The PC answers the first valid frame with an encrypted `K`; otherwise it closes the connection.
 
 Pairing has no code to compare, so it does not protect against someone actively intercepting the network at the moment of pairing: pair on a network you trust. There is no forward secrecy.
+
+## Android receiver
+
+`android-receiver/` implements the same protocol over Wi-Fi only (UDP discovery, pairing and encrypted sessions). Virtual-key codes are mapped to Android input; see `InputInjector.kt`.

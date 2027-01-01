@@ -2,7 +2,7 @@
 
 # Bridge
 
-**Your Android phone as a mouse and keyboard for Windows.**
+**Your Android phone as a mouse and keyboard for Windows and Android.**
 
 Small, offline, no ads, no accounts.
 
@@ -30,6 +30,26 @@ Small, offline, no ads, no accounts.
 
 **Phone (Android 8+):** install the APK and open Bridge.
 
+## Control another Android device
+
+Install the **Bridge Receiver** APK on the phone, tablet or TV box you want to control (Android 8+).
+
+1. Open it, tap **Open Accessibility settings** and turn on **Bridge Receiver**. On Android 13+, if it is greyed out: **App info → ⋮ → Allow restricted settings**, then try again.
+2. Put both devices on the same Wi-Fi (or use a hotspot).
+3. On your phone: **More → Connect device**, tap the device, then tap **Allow** on the device.
+
+| On your phone | On the Android device |
+|---|---|
+| Tap / Left | Tap (hold Left to long-press) |
+| Hold Left and move | Drag (it plays when you let go) |
+| Right click, Esc | Back |
+| Middle click, Win | Home |
+| Alt+Tab | Recent apps |
+| Scroll | Swipe at the pointer |
+| Keyboard, media keys, Send clipboard | Type, control media, copy |
+
+Only Wi-Fi/hotspot is supported for Android (no Bluetooth). Below Android 13, typing rewrites the text box and some apps ignore it; arrow keys move focus on Android 13+ only.
+
 ## Connect
 
 | | How |
@@ -51,7 +71,7 @@ Small, offline, no ads, no accounts.
 | Three-finger tap | Middle click |
 | Two-finger swipe | Scroll up, down or sideways |
 
-Under the pad are **Left**, **Middle** and **Right** buttons (hold to drag), and a scroll strip sits beside it.
+Above the pad are **Left**, **Middle** and **Right** buttons (hold to drag), and a scroll strip sits beside it.
 
 ## More menu
 
@@ -77,7 +97,7 @@ Under the pad are **Left**, **Middle** and **Right** buttons (hold to drag), and
 rustup target add x86_64-pc-windows-gnu
 cargo build --release --target x86_64-pc-windows-gnu --manifest-path receiver/Cargo.toml
 
-# Android app (JDK 17, Gradle 8.9)
+# Android apps: controller and receiver (JDK 17, Gradle 8.9)
 gradle assembleRelease
 ```
 

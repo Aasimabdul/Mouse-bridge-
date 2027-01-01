@@ -190,8 +190,8 @@ class MainActivity : Activity() {
         }
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(mousePad, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(mouseButtons, LinearLayout.LayoutParams(MATCH_PARENT, dp(76)))
+            addView(mousePad, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(keyPanel, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(mediaPanel, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(bar, LinearLayout.LayoutParams(MATCH_PARENT, dp(44)))

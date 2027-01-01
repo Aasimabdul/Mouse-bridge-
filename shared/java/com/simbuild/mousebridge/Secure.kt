@@ -27,10 +27,11 @@ internal class SecureChannel(
     rawOutput: OutputStream,
     key: ByteArray,
     clientNonce: ByteArray,
-    serverNonce: ByteArray
+    serverNonce: ByteArray,
+    receiver: Boolean = false
 ) {
-    private val sealKey = derive(key, "bridge c2s", clientNonce, serverNonce)
-    private val openKey = derive(key, "bridge s2c", clientNonce, serverNonce)
+    private val sealKey = derive(key, if (receiver) "bridge s2c" else "bridge c2s", clientNonce, serverNonce)
+    private val openKey = derive(key, if (receiver) "bridge c2s" else "bridge s2c", clientNonce, serverNonce)
 
     val input: InputStream = object : InputStream() {
         private val data = DataInputStream(rawInput)

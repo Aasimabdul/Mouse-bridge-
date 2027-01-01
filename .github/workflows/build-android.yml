@@ -5,12 +5,16 @@ on:
     branches: [main, "phase1/**"]
     paths:
       - "app/**"
+      - "android-receiver/**"
+      - "shared/**"
       - "*.gradle.kts"
       - "gradle.properties"
       - ".github/workflows/build-android.yml"
   pull_request:
     paths:
       - "app/**"
+      - "android-receiver/**"
+      - "shared/**"
       - "*.gradle.kts"
       - "gradle.properties"
       - ".github/workflows/build-android.yml"
@@ -44,6 +48,13 @@ jobs:
           size=$(stat -c%s "$apk")
           echo "Release APK: ${apk} (${size} bytes)"
           test "$size" -lt 3145728 || { echo "APK must be smaller than 3 MB."; exit 1; }
+      - name: Upload receiver APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Bridge-Receiver-release
+          path: android-receiver/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -57,6 +68,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Mouse-Android-test-install
-          path: app/build/outputs/apk/debug/*.apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            android-receiver/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
