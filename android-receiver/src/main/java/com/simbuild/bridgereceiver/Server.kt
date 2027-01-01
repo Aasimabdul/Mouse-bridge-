@@ -99,7 +99,7 @@ internal class Server(
         val device = ByteArray(16).also(raw::readFully)
         val id = Base64.encodeToString(device, Base64.NO_WRAP)
         when (header[1].toInt()) {
-            4 -> pair(client, raw, device, id)
+            5 -> pair(client, raw, device, id)
             3 -> session(client, raw, id)
         }
     }
