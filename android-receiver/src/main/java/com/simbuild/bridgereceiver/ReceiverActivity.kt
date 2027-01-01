@@ -90,6 +90,7 @@ class ReceiverActivity : Activity() {
             gravity = Gravity.CENTER
             setPadding(0, dp(20), 0, dp(20))
             isFocusable = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             digits.forEach {
                 addView(it, LinearLayout.LayoutParams(dp(64), dp(86)).apply { setMargins(dp(4), 0, dp(4), 0) })
             }
