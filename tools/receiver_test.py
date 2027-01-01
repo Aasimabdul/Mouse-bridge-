@@ -43,45 +43,11 @@ def check(name, ok, extra=""):
         failed.append(name)
 
 
-def code_in(png):
-    """Reads the four digit boxes (their fill colour is 26282D) off a screenshot."""
-    from PIL import Image, ImageOps
-    import io, subprocess
-    im = Image.open(io.BytesIO(png)).convert("RGB")
-    width, height = im.size
-    px = im.load()
-    mine = lambda x, y: all(abs(a - b) <= 2 for a, b in zip(px[x, y], (38, 40, 45)))
-    columns = [x for x in range(width) if sum(mine(x, y) for y in range(0, height // 2, 2)) > 40]
-    runs = []
-    for x in columns:
-        if runs and x - runs[-1][1] == 1:
-            runs[-1][1] = x
-        else:
-            runs.append([x, x])
-    runs = [r for r in runs if r[1] - r[0] > 60]
-    code = ""
-    for left, right in runs[:4]:
-        rows = [y for y in range(height // 2) if mine(left + 12, y)]
-        digit = im.crop((left + 15, rows[0] + 15, right - 15, rows[-1] - 15)).convert("L")
-        digit = ImageOps.invert(digit).point(lambda v: 0 if v < 128 else 255)
-        # Tesseract misses some single digits at some sizes, so try a few.
-        text = ""
-        for scale, psm in ((1, "10"), (2, "10"), (3, "10"), (2, "8"), (3, "13"), (4, "7")):
-            out = io.BytesIO()
-            small = digit.resize((digit.width // scale, digit.height // scale))
-            ImageOps.expand(small, 20, 255).save(out, "PNG")
-            text = subprocess.run(["tesseract", "-", "-", "--psm", psm, "-c", "tessedit_char_whitelist=0123456789"],
-                                  input=out.getvalue(), capture_output=True).stdout.decode().strip()
-            if len(text) == 1:
-                break
-        code += text if len(text) == 1 else ""
-    return code if len(code) == 4 else None
-
-
 def read_code():
+    """Test builds log the code (the release does not)."""
     shell("am start -W -n com.simbuild.bridgereceiver/.ReceiverActivity")
     time.sleep(3)
-    code = code_in(adb("exec-out", "screencap", "-p", binary=True))
+    code = re.findall(r"TESTCODE\s*: (\d{4})", adb("logcat", "-d", "-s", "TESTCODE"))[-1]
     note("code on screen: %s" % code)
     return code
 

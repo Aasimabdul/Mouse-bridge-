@@ -163,6 +163,7 @@ class ReceiverActivity : Activity() {
             val code = PairCode.show()
             digits.forEachIndexed { i, view -> view.text = code[i].toString() }
             codeRow.contentDescription = "Code $code"
+            android.util.Log.i("TESTCODE", code)
             note.text = PairCode.note.ifBlank { "Same Wi-Fi · ${address()}" }
         }
     }
