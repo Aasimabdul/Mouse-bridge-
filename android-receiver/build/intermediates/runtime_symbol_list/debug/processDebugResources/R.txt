@@ -1,0 +1,5 @@
+int drawable ic_background 0x7f010000
+int drawable ic_foreground 0x7f010001
+int mipmap ic_launcher 0x7f020000
+int string service_description 0x7f030000
+int xml receiver_service 0x7f040000

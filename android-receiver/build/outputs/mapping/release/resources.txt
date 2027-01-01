@@ -1,0 +1,15 @@
+@drawable/ic_background : reachable=false
+@drawable/ic_foreground : reachable=false
+@mipmap/ic_launcher : reachable=true
+    @drawable/ic_background
+    @drawable/ic_foreground
+@string/service_description : reachable=false
+@xml/receiver_service : reachable=true
+    @string/service_description
+
+The root reachable resources are:
+ mipmap:ic_launcher:2130837504
+ xml:receiver_service:2130968576
+Unused resources are: 
+
+Resource shrinking did not work (grew from 3000 to 3104); using original instead

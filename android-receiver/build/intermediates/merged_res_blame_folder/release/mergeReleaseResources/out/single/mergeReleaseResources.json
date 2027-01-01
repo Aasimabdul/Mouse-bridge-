@@ -1,0 +1,18 @@
+[
+    {
+        "merged": "com.simbuild.bridgereceiver.android-receiver-release-5:/xml_receiver_service.xml.flat",
+        "source": "com.simbuild.bridgereceiver.android-receiver-main-6:/xml/receiver_service.xml"
+    },
+    {
+        "merged": "com.simbuild.bridgereceiver.android-receiver-release-5:/drawable_ic_background.xml.flat",
+        "source": "com.simbuild.bridgereceiver.android-receiver-main-6:/drawable/ic_background.xml"
+    },
+    {
+        "merged": "com.simbuild.bridgereceiver.android-receiver-release-5:/drawable_ic_foreground.xml.flat",
+        "source": "com.simbuild.bridgereceiver.android-receiver-main-6:/drawable/ic_foreground.xml"
+    },
+    {
+        "merged": "com.simbuild.bridgereceiver.android-receiver-release-5:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.simbuild.bridgereceiver.android-receiver-main-6:/mipmap-anydpi-v26/ic_launcher.xml"
+    }
+]

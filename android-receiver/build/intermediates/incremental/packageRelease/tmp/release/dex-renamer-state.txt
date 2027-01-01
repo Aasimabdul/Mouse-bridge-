@@ -1,0 +1,4 @@
+#Fri Jan 01 11:16:14 UTC 2027
+base.0=/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/build/intermediates/dex/release/minifyReleaseWithR8/classes.dex
+renamed.0=classes.dex
+path.0=classes.dex

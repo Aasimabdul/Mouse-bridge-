@@ -1,0 +1,94 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.simbuild.bridgereceiver"
+4    android:versionCode="9"
+5    android:versionName="0.8.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="35" />
+10
+11    <uses-permission android:name="android.permission.INTERNET" />
+11-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:2:5-67
+11-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:2:22-64
+12    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+12-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:3:5-76
+12-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:3:22-73
+13    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+13-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:4:5-86
+13-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:4:22-83
+14
+15    <uses-feature
+15-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:5:5-90
+16        android:name="android.hardware.touchscreen"
+16-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:5:19-62
+17        android:required="false" />
+17-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:5:63-87
+18    <uses-feature
+18-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:6:5-87
+19        android:name="android.software.leanback"
+19-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:6:19-59
+20        android:required="false" />
+20-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:6:60-84
+21
+22    <application
+22-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:8:5-31:19
+23        android:allowBackup="false"
+23-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:9:9-36
+24        android:banner="@mipmap/ic_launcher"
+24-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:11:9-45
+25        android:extractNativeLibs="false"
+26        android:icon="@mipmap/ic_launcher"
+26-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:10:9-43
+27        android:label="Bridge Receiver"
+27-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:12:9-40
+28        android:theme="@android:style/Theme.DeviceDefault.NoActionBar" >
+28-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:13:9-71
+29        <activity
+29-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:14:9-20:20
+30            android:name="com.simbuild.bridgereceiver.ReceiverActivity"
+30-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:14:19-51
+31            android:exported="true" >
+31-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:14:52-75
+32            <intent-filter>
+32-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:15:13-19:29
+33                <action android:name="android.intent.action.MAIN" />
+33-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:16:17-69
+33-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:16:25-66
+34
+35                <category android:name="android.intent.category.LAUNCHER" />
+35-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:17:17-77
+35-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:17:27-74
+36                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+36-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:18:17-86
+36-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:18:27-83
+37            </intent-filter>
+38        </activity>
+39
+40        <service
+40-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:21:9-30:19
+41            android:name="com.simbuild.bridgereceiver.ReceiverService"
+41-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:22:13-44
+42            android:exported="true"
+42-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:23:13-36
+43            android:label="Bridge Receiver"
+43-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:24:13-44
+44            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" >
+44-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:25:13-79
+45            <intent-filter>
+45-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:26:13-28:29
+46                <action android:name="android.accessibilityservice.AccessibilityService" />
+46-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:27:17-92
+46-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:27:25-89
+47            </intent-filter>
+48
+49            <meta-data
+49-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:29:13-111
+50                android:name="android.accessibilityservice"
+50-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:29:24-67
+51                android:resource="@xml/receiver_service" />
+51-->/home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/AndroidManifest.xml:29:68-108
+52        </service>
+53    </application>
+54
+55</manifest>

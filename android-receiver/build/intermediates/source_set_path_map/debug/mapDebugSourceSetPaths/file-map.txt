@@ -1,0 +1,7 @@
+com.simbuild.bridgereceiver.android-receiver-pngs-0 /home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/build/generated/res/pngs/debug
+com.simbuild.bridgereceiver.android-receiver-resValues-1 /home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/build/generated/res/resValues/debug
+com.simbuild.bridgereceiver.android-receiver-packageDebugResources-2 /home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/build/intermediates/incremental/debug/packageDebugResources/merged.dir
+com.simbuild.bridgereceiver.android-receiver-packageDebugResources-3 /home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/build/intermediates/incremental/debug/packageDebugResources/stripped.dir
+com.simbuild.bridgereceiver.android-receiver-debug-4 /home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/build/intermediates/merged_res/debug/mergeDebugResources
+com.simbuild.bridgereceiver.android-receiver-debug-5 /home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/debug/res
+com.simbuild.bridgereceiver.android-receiver-main-6 /home/runner/work/Mouse-bridge-/Mouse-bridge-/android-receiver/src/main/res

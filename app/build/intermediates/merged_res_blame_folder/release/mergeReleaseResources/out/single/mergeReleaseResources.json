@@ -1,0 +1,14 @@
+[
+    {
+        "merged": "com.simbuild.mousebridge.app-release-5:/drawable_ic_background.xml.flat",
+        "source": "com.simbuild.mousebridge.app-main-6:/drawable/ic_background.xml"
+    },
+    {
+        "merged": "com.simbuild.mousebridge.app-release-5:/drawable_ic_foreground.xml.flat",
+        "source": "com.simbuild.mousebridge.app-main-6:/drawable/ic_foreground.xml"
+    },
+    {
+        "merged": "com.simbuild.mousebridge.app-release-5:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.simbuild.mousebridge.app-main-6:/mipmap-anydpi-v26/ic_launcher.xml"
+    }
+]

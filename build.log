@@ -1,0 +1,200 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :android-receiver:preBuild UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
+> Task :android-receiver:preDebugBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :android-receiver:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :android-receiver:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :android-receiver:checkDebugAarMetadata
+> Task :app:generateDebugResValues
+> Task :app:checkDebugAarMetadata
+> Task :android-receiver:generateDebugResValues
+> Task :android-receiver:mapDebugSourceSetPaths
+> Task :app:mapDebugSourceSetPaths
+> Task :android-receiver:generateDebugResources
+> Task :app:generateDebugResources
+> Task :android-receiver:packageDebugResources
+> Task :app:mergeDebugResources
+> Task :android-receiver:mergeDebugResources
+> Task :app:packageDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :android-receiver:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :android-receiver:extractDeepLinksDebug
+> Task :app:parseDebugLocalResources
+> Task :android-receiver:parseDebugLocalResources
+> Task :android-receiver:processDebugMainManifest
+> Task :app:processDebugMainManifest
+> Task :android-receiver:processDebugManifest
+> Task :app:processDebugManifest
+> Task :app:javaPreCompileDebug
+> Task :android-receiver:processDebugManifestForPackage
+> Task :android-receiver:javaPreCompileDebug
+> Task :app:processDebugManifestForPackage
+> Task :android-receiver:mergeDebugShaders
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :android-receiver:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :android-receiver:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets
+> Task :android-receiver:mergeDebugAssets
+> Task :android-receiver:compressDebugAssets
+> Task :app:compressDebugAssets
+> Task :app:desugarDebugFileDependencies
+> Task :android-receiver:desugarDebugFileDependencies
+> Task :app:checkDebugDuplicateClasses
+> Task :android-receiver:checkDebugDuplicateClasses
+> Task :android-receiver:mergeDebugJniLibFolders
+> Task :app:processDebugResources
+> Task :android-receiver:processDebugResources
+> Task :app:mergeExtDexDebug
+> Task :android-receiver:mergeExtDexDebug
+> Task :android-receiver:mergeLibDexDebug
+> Task :app:mergeLibDexDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeDebugNativeLibs NO-SOURCE
+> Task :app:stripDebugDebugSymbols NO-SOURCE
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :android-receiver:mergeDebugNativeLibs NO-SOURCE
+> Task :android-receiver:stripDebugDebugSymbols NO-SOURCE
+> Task :android-receiver:validateSigningDebug
+> Task :android-receiver:writeDebugAppMetadata
+> Task :android-receiver:writeDebugSigningConfigVersions
+> Task :android-receiver:buildKotlinToolingMetadata
+> Task :android-receiver:preReleaseBuild UP-TO-DATE
+> Task :app:buildKotlinToolingMetadata
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:checkReleaseAarMetadata
+> Task :app:generateReleaseResValues
+> Task :android-receiver:checkReleaseAarMetadata
+> Task :android-receiver:generateReleaseResValues
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :android-receiver:mapReleaseSourceSetPaths
+> Task :android-receiver:generateReleaseResources
+> Task :app:mergeReleaseResources
+> Task :app:packageReleaseResources
+> Task :android-receiver:mergeReleaseResources
+> Task :app:parseReleaseLocalResources
+> Task :android-receiver:packageReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :android-receiver:parseReleaseLocalResources
+> Task :android-receiver:createReleaseCompatibleScreenManifests
+> Task :app:processReleaseMainManifest
+> Task :android-receiver:extractDeepLinksRelease
+> Task :app:processReleaseManifest
+> Task :app:processReleaseManifestForPackage
+> Task :android-receiver:processReleaseMainManifest
+> Task :android-receiver:processReleaseManifest
+> Task :android-receiver:processReleaseManifestForPackage
+> Task :android-receiver:processReleaseResources
+> Task :app:processReleaseResources
+> Task :android-receiver:compileDebugKotlin
+> Task :app:compileDebugKotlin
+> Task :app:compileReleaseKotlin
+> Task :android-receiver:compileReleaseKotlin
+> Task :android-receiver:javaPreCompileRelease
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :android-receiver:compileDebugJavaWithJavac NO-SOURCE
+> Task :android-receiver:dexBuilderDebug
+> Task :android-receiver:mergeDebugGlobalSynthetics
+> Task :android-receiver:processDebugJavaRes
+> Task :android-receiver:compileReleaseJavaWithJavac NO-SOURCE
+> Task :android-receiver:extractProguardFiles
+> Task :android-receiver:mergeProjectDexDebug
+> Task :android-receiver:mergeDebugJavaResource
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugGlobalSynthetics
+> Task :app:processDebugJavaRes
+> Task :app:javaPreCompileRelease
+> Task :app:compileReleaseJavaWithJavac NO-SOURCE
+> Task :app:extractProguardFiles
+> Task :app:mergeDebugJavaResource
+> Task :android-receiver:generateReleaseLintVitalReportModel
+> Task :app:mergeProjectDexDebug
+> Task :app:generateReleaseLintVitalReportModel
+> Task :android-receiver:packageDebug
+> Task :app:packageDebug
+> Task :android-receiver:createDebugApkListingFileRedirect
+> Task :app:createDebugApkListingFileRedirect
+> Task :android-receiver:assembleDebug
+> Task :app:assembleDebug
+> Task :android-receiver:mergeReleaseJniLibFolders
+> Task :android-receiver:mergeReleaseNativeLibs NO-SOURCE
+> Task :android-receiver:stripReleaseDebugSymbols NO-SOURCE
+> Task :app:mergeReleaseJniLibFolders
+> Task :android-receiver:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :android-receiver:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:mergeReleaseNativeLibs NO-SOURCE
+> Task :android-receiver:checkReleaseDuplicateClasses
+> Task :app:stripReleaseDebugSymbols NO-SOURCE
+> Task :app:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:checkReleaseDuplicateClasses
+> Task :android-receiver:mergeReleaseArtProfile
+> Task :android-receiver:mergeReleaseGeneratedProguardFiles
+> Task :android-receiver:expandReleaseArtProfileWildcards
+> Task :app:mergeReleaseArtProfile
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :android-receiver:processReleaseJavaRes
+> Task :app:processReleaseJavaRes
+> Task :app:mergeReleaseJavaResource
+> Task :android-receiver:mergeReleaseStartupProfile
+> Task :android-receiver:mergeReleaseShaders
+> Task :android-receiver:compileReleaseShaders NO-SOURCE
+> Task :android-receiver:generateReleaseAssets UP-TO-DATE
+> Task :android-receiver:mergeReleaseJavaResource
+> Task :android-receiver:mergeReleaseAssets
+> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:compressReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:convertLinkedResourcesToProtoRelease
+> Task :app:collectReleaseDependencies
+> Task :app:sdkReleaseDependencyData
+> Task :android-receiver:compressReleaseAssets
+> Task :android-receiver:extractReleaseVersionControlInfo
+> Task :android-receiver:convertLinkedResourcesToProtoRelease
+> Task :android-receiver:collectReleaseDependencies
+> Task :android-receiver:sdkReleaseDependencyData
+> Task :android-receiver:writeReleaseAppMetadata
+> Task :android-receiver:writeReleaseSigningConfigVersions
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :android-receiver:minifyReleaseWithR8
+> Task :android-receiver:compileReleaseArtProfile
+> Task :android-receiver:shrinkReleaseRes
+> Task :android-receiver:convertShrunkResourcesToBinaryRelease
+> Task :android-receiver:optimizeReleaseResources
+> Task :android-receiver:packageRelease
+> Task :android-receiver:createReleaseApkListingFileRedirect
+> Task :app:minifyReleaseWithR8
+> Task :app:compileReleaseArtProfile
+> Task :app:shrinkReleaseRes
+> Task :app:convertShrunkResourcesToBinaryRelease
+> Task :app:optimizeReleaseResources
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :android-receiver:lintVitalAnalyzeRelease
+> Task :android-receiver:lintVitalReportRelease
+> Task :android-receiver:lintVitalRelease
+> Task :android-receiver:assembleRelease
+> Task :app:lintVitalAnalyzeRelease
+> Task :app:lintVitalReportRelease
+> Task :app:lintVitalRelease
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798802143936.json
+
+BUILD SUCCESSFUL in 41s
+156 actionable tasks: 156 executed

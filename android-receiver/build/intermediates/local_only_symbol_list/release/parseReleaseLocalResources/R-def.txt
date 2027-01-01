@@ -1,0 +1,7 @@
+R_DEF: Internal format may change without notice
+local
+drawable ic_background
+drawable ic_foreground
+mipmap ic_launcher
+string service_description
+xml receiver_service
