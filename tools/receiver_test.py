@@ -29,20 +29,41 @@ def check(name, ok, extra=""):
         failed.append(name)
 
 
+def code_in(png):
+    """Reads the four digit boxes (their fill colour is 26282D) off a screenshot."""
+    from PIL import Image, ImageOps
+    import io, subprocess
+    im = Image.open(io.BytesIO(png)).convert("RGB")
+    width, height = im.size
+    px = im.load()
+    mine = lambda x, y: all(abs(a - b) <= 2 for a, b in zip(px[x, y], (38, 40, 45)))
+    columns = [x for x in range(width) if sum(mine(x, y) for y in range(0, height // 2, 2)) > 40]
+    runs = []
+    for x in columns:
+        if runs and x - runs[-1][1] == 1:
+            runs[-1][1] = x
+        else:
+            runs.append([x, x])
+    runs = [r for r in runs if r[1] - r[0] > 60]
+    code = ""
+    for left, right in runs[:4]:
+        rows = [y for y in range(height // 2) if mine(left + 12, y)]
+        digit = im.crop((left + 15, rows[0] + 15, right - 15, rows[-1] - 15)).convert("L")
+        digit = ImageOps.invert(digit).point(lambda v: 0 if v < 128 else 255)
+        out = io.BytesIO()
+        ImageOps.expand(digit, 30, 255).save(out, "PNG")
+        text = subprocess.run(["tesseract", "-", "-", "--psm", "10", "-c", "tessedit_char_whitelist=0123456789"],
+                              input=out.getvalue(), capture_output=True).stdout.decode().strip()
+        code += text[:1]
+    return code if len(code) == 4 else None
+
+
 def read_code():
-    """The code on the receiver's screen. uiautomator restarts accessibility services, so wait after."""
     shell("am start -W -n com.simbuild.bridgereceiver/.ReceiverActivity")
     time.sleep(3)
-    for _ in range(5):
-        shell("uiautomator dump /sdcard/ui.xml")
-        found = re.search(r'content-desc="Code (\d{4})"', shell("cat /sdcard/ui.xml"))
-        open("shots/ui.xml", "w").write(shell("cat /sdcard/ui.xml"))
-        if not found:
-            print("::notice::ui " + " | ".join(re.findall(r'(?:text|content-desc)="([^"]+)"', shell("cat /sdcard/ui.xml")))[:600], flush=True)
-        time.sleep(6)
-        if found:
-            return found.group(1)
-    return None
+    code = code_in(adb("exec-out", "screencap", "-p", binary=True))
+    print("::notice::code on screen: %s" % code, flush=True)
+    return code
 
 
 def top():
