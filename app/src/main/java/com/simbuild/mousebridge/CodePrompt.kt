@@ -57,7 +57,7 @@ internal class CodePrompt(private val activity: Activity) {
 
     private fun show(pc: String, note: String, done: (String?) -> Unit): Dialog {
         val dark = activity.getSharedPreferences("bridge", Activity.MODE_PRIVATE).getBoolean("dark", true)
-        val background = if (dark) 0xFF111214.toInt() else 0xFFF4F4F5.toInt()
+        val paper = if (dark) 0xFF111214.toInt() else 0xFFF4F4F5.toInt()
         val card = if (dark) 0xFF1C1D21.toInt() else 0xFFFFFFFF.toInt()
         val key = if (dark) 0xFF26282D.toInt() else 0xFFE6E7EA.toInt()
         val ink = if (dark) 0xFFF2F2F3.toInt() else 0xFF1B1C1F.toInt()
@@ -138,7 +138,7 @@ internal class CodePrompt(private val activity: Activity) {
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         }
         sheet.setContentView(ScrollView(activity).apply {
-            setBackgroundColor(background)
+            setBackgroundColor(paper)
             isFillViewport = true
             fitsSystemWindows = true
             addView(page)
